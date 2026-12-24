@@ -18,22 +18,21 @@ export default async function Navigation() {
         }}
       >
 
-        <nav style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 14, fontWeight: 700 }}>
+        <nav aria-label="Main">
           <Link href="/organizations" style={{ color: "#495057", textDecoration: "none" }}>
             Directory
           </Link>
           <Link href="/portal" style={{ color: "#495057", textDecoration: "none" }}>
-            Student Portal
+            Active Listings
           </Link>
 
-          {ctx ? (
-            <>
+          {ctx ? (<>
               <Link href="/dashboard" style={{ color: "#E8590C", textDecoration: "none" }}>
                 Club Handle
               </Link>
               {ctx.systemRole === "super_admin" && (
                 <Link href="/admin" style={{ color: "#212529", textDecoration: "none" }}>
-                  Admin
+                  Admin Panel
                 </Link>
               )}
               <form action={signOutAction}>
@@ -54,7 +53,7 @@ export default async function Navigation() {
             </>
           ) : (
             <Link href="/login" style={{ color: "#E8590C", textDecoration: "none" }}>
-              Login→
+              Club Login &rarr;
             </Link>
           )}
         </nav>

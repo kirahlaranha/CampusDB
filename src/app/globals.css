@@ -179,3 +179,34 @@ p {
     font-size: 1rem;
   }
 }
+
+.site-header .bar {
+  flex-wrap: nowrap;
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 20px;
+  min-width: 0;
+}
+
+.site-header nav > * {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px){
+  .site-header .bar,
+  .site-header nav {
+    gap: 8px;
+  }
+  .site-header .brand {
+    font-size: 1.125rem;
+  }
+  .site-header nav a {
+    font-size: 0.8125rem;
+  }
+}
+
