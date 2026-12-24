@@ -1,7 +1,5 @@
 # :mortar_board: CampusDB
 
-Find your people, pursue your passion — discover clubs, student projects, events and recruitment opportunities at MIT Manipal, all in one place with CampusDB.
-
 CampusDB is a centralized platform for discovering student organizations, technical clubs, cultural societies and major student projects at MIT Manipal.
 
 Students can explore organizations, discover recruitment opportunities and stay updated with campus activities. Club heads can manage their postings, while administrators manage organization visibility and access permissions.
@@ -210,3 +208,8 @@ Campus photograph sourced from [Wikimedia Commons](https://commons.wikimedia.org
 
 ## :construction: Project Status
 Under Active Development
+
+---
+
+**Find your people, pursue your passion — discover clubs, student projects, events and recruitment opportunities at MIT Manipal, all in one place with CampusDB.**
+
