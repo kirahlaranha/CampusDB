@@ -1,0 +1,55 @@
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(32px, 6vw, 80px);
+  padding-block: clamp(40px, 5vw, 72px);
+}
+.hero h1 {
+  font-size: clamp(2.45rem, 4.5vw, 3.85rem);
+  max-width: 15ch;
+  margin-block: 12px 18px;
+}
+.hero p + a {
+  margin-top: 26px;
+}
+.hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.65;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+.hero figcaption {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.hero figcaption a {
+  color: inherit;
+}
+.featured {
+  background: var(--surface);
+  padding-block: 46px 68px;
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.heading a {
+  font-weight: 650;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .hero img {
+    aspect-ratio: 2;
+  }
+}

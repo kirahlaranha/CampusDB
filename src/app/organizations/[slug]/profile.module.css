@@ -1,0 +1,70 @@
+.header {
+  display: grid;
+  gap: 16px;
+  margin-block: 36px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 48px;
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+}
+.sections {
+  display: grid;
+  gap: 36px;
+}
+.sections h2 {
+  margin-bottom: 15px;
+}
+.sections p,
+.facts {
+  line-height: 1.8;
+}
+.interests {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+.interests li {
+  padding: 6px 12px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.facts {
+  padding-left: 20px;
+}
+.facts li + li {
+  margin-top: 8px;
+}
+.details {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  background: #fff5ec;
+  border-top: 4px solid var(--orange);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.details h2 {
+  font-size: 1.25rem;
+}
+.details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.details details p {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}

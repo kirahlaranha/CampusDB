@@ -1,0 +1,7 @@
+node_modules/
+.next/
+maintenance/
+public/
+supabase/
+package-lock.json
+src/data/

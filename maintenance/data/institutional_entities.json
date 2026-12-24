@@ -1,0 +1,57 @@
+{
+  "institutionalEntities": [
+    {
+      "id": "GOV-001",
+      "name": "MIT Student Council",
+      "kind": "student_council",
+      "directorySection": "Institutional Units",
+      "displayPolicy": "year_round",
+      "status": "institutional governance body",
+      "sourceIds": [
+        "R01",
+        "U05"
+      ],
+      "sourceUrl": "https://www.manipal.edu/mit/mit-experience/student-welfare/student-council---mit--manipal-academy-of-higher-education.html",
+      "proposedPermissionRole": "student_side_primary_admin_candidate",
+      "permissionsGrantedByPackage": false,
+      "authorizationCaveat": "Student Welfare and MAHE IT must approve roles/permissions before production use."
+    },
+    {
+      "id": "EVT-001",
+      "name": "TechTatva",
+      "kind": "festival",
+      "displayPolicy": "seasonal_after_admin_enablement",
+      "editionDateRange": null,
+      "sourceIds": [
+        "O15",
+        "R01",
+        "U05"
+      ],
+      "separateFromClubs": true
+    },
+    {
+      "id": "EVT-002",
+      "name": "Revels",
+      "kind": "festival",
+      "displayPolicy": "seasonal_after_admin_enablement",
+      "editionDateRange": null,
+      "sourceIds": [
+        "O16",
+        "R01",
+        "U05"
+      ],
+      "separateFromClubs": true
+    }
+  ],
+  "committeeTemplate": {
+    "kind": "festival_committee",
+    "enabled": false,
+    "name": null,
+    "festivalId": null,
+    "edition": null,
+    "startDate": null,
+    "endDate": null,
+    "officiallyApproved": false,
+    "note": "Template only. No speculative committees, membership, recruitment or control rights."
+  }
+}

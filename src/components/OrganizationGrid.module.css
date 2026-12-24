@@ -1,0 +1,67 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--yellow);
+  border-radius: var(--radius);
+}
+.card:hover,
+.card:focus-within {
+  border-color: var(--orange);
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+.card h3 {
+  margin-block: 14px 10px;
+}
+.card a {
+  color: var(--ink);
+  text-decoration: none;
+}
+/* Extend the single accessible link to the entire card. */
+.card a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.93rem;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+.action {
+  margin-top: auto;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 1060px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
