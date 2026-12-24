@@ -10,7 +10,7 @@ function LoginForm() {
 
   const requestedPath = searchParams.get("next");
   const nextPath =
-    requestedPath === "/admin" ? "/admin" : "/dashboard";
+    ((requestedPath === "/admin") || (requestedPath === "/dashboard/password")) ? requestedPath : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
