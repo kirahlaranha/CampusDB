@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { groupOf } from "@/lib/filters";
-import type { Organization } from "@/types/organization";
+import type { OrganizationCard } from "@/types/organization";
 import styles from "./OrganizationGrid.module.css";
 
-export default function OrganizationGrid({ organizations }: { organizations: Organization[] }) {
+export default function OrganizationGrid({ organizations }: { organizations: OrganizationCard[] }) {
   return (
     <div className={styles.grid}>
       {organizations.map((org) => (

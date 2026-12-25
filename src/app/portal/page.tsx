@@ -5,10 +5,7 @@ export default async function StudentPortalPage() {
   const supabase = await createSupabaseServerClient();
   const { data: postings, error } = await supabase
     .from("portal_postings")
-    .select(`
-      id, title, posting_type, summary, body, apply_url, location, event_date, deadline, created_at,
-      organization:organizations!inner(id, slug, name, mark, directory_group)
-    `)
+    .select(`id, title, posting_type, summary, apply_url, location, deadline, organization:organizations!inner(name, mark)`)
     .eq("status", "published")
     .or(activeDeadlines())
     .eq("organization.publication_ready", true)
