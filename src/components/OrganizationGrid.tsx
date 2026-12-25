@@ -13,7 +13,9 @@ export default function OrganizationGrid({ organizations }: { organizations: Org
             {org.is_sample && <span>Sample</span>}
           </div>
           <h3>
-            <Link href={`/organizations/${org.slug}`}>{org.name}</Link>
+            <Link href={`/organizations/${org.slug}`} prefetch={false}>
+              {org.name}
+            </Link>
           </h3>
           <p>{org.description}</p>
           <span className={styles.action} aria-hidden="true">

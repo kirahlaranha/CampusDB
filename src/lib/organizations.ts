@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 
 import { createClient } from "@supabase/supabase-js";
 
@@ -36,7 +37,7 @@ function publishedQuery<T extends string>(
     .eq("publication_ready", true);
 }
 
-export async function getFeaturedOrganizations(): Promise<{
+async function loadFeaturedOrganizations(): Promise<{
   featured: OrganizationCard[];
   total: number | null;
 }> {
@@ -60,7 +61,7 @@ export async function getFeaturedOrganizations(): Promise<{
   };
 }
 
-export async function getOrganizations(): Promise<DirectoryEntry[]> {
+async function loadOrganizations(): Promise<DirectoryEntry[]> {
   const { data, error } = await publishedQuery(directory)
     .order("created_at")
     .order("id");
@@ -74,7 +75,7 @@ export async function getOrganizations(): Promise<DirectoryEntry[]> {
   return data;
 }
 
-export async function getOrganizationBySlug(
+async function loadOrganizationBySlug(
   slug: string,
 ): Promise<Organization | null> {
   const { data, error } = await publishedQuery(profile)
@@ -89,3 +90,32 @@ export async function getOrganizationBySlug(
 
   return data;
 }
+
+const tags = ["public-organizations"];
+
+export const getFeaturedOrganizations = unstable_cache(
+  loadFeaturedOrganizations,
+  ["featured", url ?? "", cards],
+  {
+    tags,
+    revalidate: 3600,
+  },
+);
+
+export const getOrganizations = unstable_cache(
+  loadOrganizations,
+  ["directory", url ?? "", directory],
+  {
+    tags,
+    revalidate: 1800,
+  },
+);
+
+export const getOrganizationBySlug = unstable_cache(
+  loadOrganizationBySlug,
+  ["profile", url ?? "", profile],
+  {
+    tags,
+    revalidate: 3600,
+  },
+);

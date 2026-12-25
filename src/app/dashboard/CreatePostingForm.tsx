@@ -22,11 +22,10 @@ const rowStyle = {
   gap: 12,
 };
 
-export default function CreatePostingForm({
-                                            organizationId,
-                                          }: {
+export default function CreatePostingForm({ organizationId, initialId }: {
   organizationId: string;
-}) {
+  initialId: string;
+}){
   const [state, action, pending] = useActionState(
     createPosting,
     initial,
@@ -36,6 +35,11 @@ export default function CreatePostingForm({
 
   return (
     <form action={action} style={{ maxWidth: 680 }}>
+      <input
+        type="hidden"
+        name="id"
+        value={state.nextId ?? values?.id ?? initialId}
+      />
       <input
         type="hidden"
         name="organization_id"

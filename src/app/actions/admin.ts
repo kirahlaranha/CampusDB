@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabase/server";
 
@@ -65,7 +65,11 @@ export async function toggleOrganizationPublished(organizationId: string, public
     .update({ publication_ready: publicationReady, updated_date: new Date().toISOString() })
     .eq("id", organizationId);
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  updateTag("public-organizations");
   revalidatePath("/");
   revalidatePath("/organizations");
   revalidatePath("/admin");
