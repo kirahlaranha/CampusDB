@@ -6,6 +6,7 @@ import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabas
 import { istDate, activeDeadlines } from "@/lib/deadlines";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BUCKET_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()}/storage/v1/object/public/posting-banners/`;
 
 const PostingSchema = z.object({
   id: z.string().regex(UUID_REGEX),
@@ -20,6 +21,15 @@ const PostingSchema = z.object({
   ]),
   summary: z.string().min(10).max(400),
   body: z.string().max(5000).optional().nullable(),
+  banner_url: z
+    .string()
+    .url()
+    .refine((val) => val.startsWith(BUCKET_PREFIX) && val.endsWith(".webp"), {
+      message: "Invalid banner image URL.",
+    })
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
   apply_url: z.string().url().optional().or(z.literal("")).nullable(),
   location: z.string().max(120).optional().nullable(),
   event_date: z.string().optional().nullable(),
@@ -84,6 +94,7 @@ export async function createPosting(
   const result = PostingSchema.safeParse({
     ...values,
     organization_id: read("organization_id"),
+    banner_url: read("banner_url").trim() || null,
     body: read("body") || null,
     event_date: read("event_date") || null,
     location: values.location || null,
@@ -95,6 +106,7 @@ export async function createPosting(
       summary: "Summary must be 10–400 characters.",
       location: "Location must be 120 characters or fewer.",
       apply_url: "Enter a valid registration URL.",
+      banner_url: "Uploaded banner URL is invalid.",
       posting_type: "Choose a valid posting type.",
       status: "Choose a valid posting status.",
       deadline: "Deadline cannot be in the past. Choose today or a future date.",
@@ -128,6 +140,7 @@ export async function createPosting(
   const { error } = await supabase.from("portal_postings").insert({
     ...input,
     created_by: ctx.userId,
+    banner_url: input.banner_url || null,
     apply_url: input.apply_url || null,
     event_date: input.event_date || null,
     deadline: input.deadline ? `${input.deadline}T23:59:59.999+05:30` : null,
@@ -152,7 +165,7 @@ export async function createPosting(
 
   refreshPostings();
 
-  return { error: null, saved: true, nextId: crypto.randomUUID(), };
+  return { error: null, saved: true, nextId: crypto.randomUUID() };
 }
 
 export async function changePosting(
@@ -173,36 +186,25 @@ export async function changePosting(
     !UUID_REGEX.test(id) ||
     !Number.isSafeInteger(revision) ||
     revision < 1 ||
-    (
-      action !== "publish" &&
-      action !== "close" &&
-      action !== "delete"
-    )
+    (action !== "publish" && action !== "close" && action !== "delete")
   ) {
     return "Invalid request. Refresh the dashboard.";
   }
 
   const supabase = await createSupabaseServerClient();
-
   const table = supabase.from("portal_postings");
 
   let query =
     action === "delete"
       ? table.delete()
       : table.update({
-        status: action === "publish"
-          ? "published"
-          : "closed",
+        status: action === "publish" ? "published" : "closed",
       });
 
-  query = query
-    .eq("id", id)
-    .eq("revision", revision);
+  query = query.eq("id", id).eq("revision", revision);
 
   if (ctx.systemRole !== "super_admin") {
-    const ids = ctx.clubMemberships.map(
-      (m) => m.organization_id,
-    );
+    const ids = ctx.clubMemberships.map((m) => m.organization_id);
 
     if (!ids.length) {
       return "No club is assigned to your account.";
@@ -212,14 +214,12 @@ export async function changePosting(
   }
 
   if (action === "publish") {
-    query = query
-      .in("status", ["draft", "closed"])
-      .or(activeDeadlines());
+    query = query.in("status", ["draft", "closed"]).or(activeDeadlines());
   } else if (action === "close") {
     query = query.eq("status", "published");
   }
 
-  const { data, error } = await query.select("id");
+  const { data, error } = await query.select("id, banner_url");
 
   if (error) {
     return "Could not confirm the change. Refresh before retrying.";
@@ -227,6 +227,14 @@ export async function changePosting(
 
   if (!data?.length) {
     return "This post changed, expired or is no longer available.";
+  }
+
+  if (action === "delete") {
+    const deletedBannerUrl = data[0]?.banner_url;
+    if (deletedBannerUrl && deletedBannerUrl.startsWith(BUCKET_PREFIX)) {
+      const storagePath = deletedBannerUrl.slice(BUCKET_PREFIX.length);
+      await supabase.storage.from("posting-banners").remove([storagePath]);
+    }
   }
 
   refreshPostings();

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
+import BannerLightbox from "@/components/BannerLightbox";
 
 import PostingPagination, {
   PAGE_SIZE,
@@ -24,7 +25,7 @@ const getPublicPostings = unstable_cache(
     const { data, error } = await createClient(url, key)
       .from("portal_postings")
       .select(`
-        id, title, posting_type, summary,
+        id, title, posting_type, summary, banner_url,
         apply_url, location, deadline,
         organization:organizations!inner(name, mark)
       `)
@@ -57,15 +58,9 @@ const getPublicPostings = unstable_cache(
 export default async function StudentPortalPage({
                                                   searchParams,
                                                 }: PostingPageProps) {
-  const { page, from, to } = postingPage(
-    (await searchParams).page,
-  );
+  const { page, from, to } = postingPage((await searchParams).page);
 
-  const rows = await getPublicPostings(
-    activeDeadlines(),
-    from,
-    to,
-  );
+  const rows = await getPublicPostings(activeDeadlines(), from, to);
 
   if (page > 1 && rows.length === 0) {
     redirect("/portal");
@@ -96,52 +91,76 @@ export default async function StudentPortalPage({
                   background: "#FFFFFF",
                   border: "1px solid #DEE2E6",
                   borderTop: "4px solid #E8590C",
-                  padding: 20,
                   display: "flex",
                   flexDirection: "column",
-                  gap: 12,
+                  overflow: "hidden",
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", color: "#E8590C" }}>
-                    {post.posting_type.replace("_", " ")}
-                  </span>
-                  {org && (
-                    <span style={{ fontSize: 11, fontWeight: 700, background: "#F1F3F5", padding: "2px 8px" }}>
-                      {org.mark || org.name}
+                {post.banner_url && (
+                  <BannerLightbox
+                    src={post.banner_url}
+                    alt={`${post.title} banner`}
+                  />
+                )}
+
+                <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", color: "#E8590C" }}>
+                      {post.posting_type.replace("_", " ")}
                     </span>
+                    {org && (
+                      <span style={{ fontSize: 11, fontWeight: 700, background: "#F1F3F5", padding: "2px 8px" }}>
+                        {org.mark || org.name}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 style={{ fontSize: 18, fontWeight: 800, color: "#212529" }}>{post.title}</h2>
+                  <p style={{ fontSize: 14, color: "#495057", lineHeight: 1.55 }}>{post.summary}</p>
+
+                  {post.location && (
+                    <p style={{ fontSize: 12, color: "#65717C" }}>
+                      <strong>Venue:</strong> {post.location}
+                    </p>
+                  )}
+
+                  {post.deadline && (
+                    <p style={{ fontSize: 12, color: "#C92A2A", fontWeight: 700 }}>
+                      Deadline: {new Date(post.deadline).toLocaleDateString("en-IN", {
+                      dateStyle: "medium",
+                      timeZone: "Asia/Kolkata",
+                    })}
+                    </p>
+                  )}
+
+                  {post.apply_url && (
+                    <a
+                      href={post.apply_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary"
+                      style={{
+                        marginTop: "auto",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        width: "100%",
+                        padding: "11px 16px",
+                        background: "#E8590C",
+                        color: "#FFFFFF",
+                        fontSize: 14,
+                        fontWeight: 800,
+                        textDecoration: "none",
+                        borderRadius: 6,
+                        border: "1px solid #D9480F",
+                        letterSpacing: 0.2,
+                      }}
+                    >
+                      Apply Now ↗
+                    </a>
                   )}
                 </div>
-
-                <h2 style={{ fontSize: 18, fontWeight: 800, color: "#212529" }}>{post.title}</h2>
-                <p style={{ fontSize: 14, color: "#495057", lineHeight: 1.55 }}>{post.summary}</p>
-
-                {post.location && (
-                  <p style={{ fontSize: 12, color: "#65717C" }}>
-                    <strong>Venue:</strong> {post.location}
-                  </p>
-                )}
-
-                {post.deadline && (
-                  <p style={{ fontSize: 12, color: "#C92A2A", fontWeight: 700 }}>
-                    Deadline: {new Date(post.deadline).toLocaleDateString("en-IN", {
-                    dateStyle: "medium",
-                    timeZone: "Asia/Kolkata",
-                  })}
-                  </p>
-                )}
-
-                {post.apply_url && (
-                  <a
-                    href={post.apply_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-primary"
-                    style={{ marginTop: "auto", justifyContent: "center" }}
-                  >
-                    Apply / Register ↗
-                  </a>
-                )}
               </article>
             );
           })}
@@ -160,8 +179,6 @@ export default async function StudentPortalPage({
         page={page}
         hasNext={rows.length > PAGE_SIZE}
       />
-
     </div>
   );
 }
-
