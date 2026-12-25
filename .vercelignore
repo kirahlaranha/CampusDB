@@ -1,0 +1,10 @@
+.env*
+/maintenance/
+/supabase/
+/tests/
+/test-results/
+/playwright-report/
+campusdb-tests.env
+*.pem
+*.rar
+*.zip

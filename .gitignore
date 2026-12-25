@@ -23,3 +23,6 @@ _checkpoint_backup/
 maintenance/reports/
 campusdb-tests.env
 playwright/.auth/
+
+.vercel
+.env*
