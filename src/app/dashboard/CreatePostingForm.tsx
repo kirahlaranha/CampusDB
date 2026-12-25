@@ -162,9 +162,6 @@ export default function CreatePostingForm({
           <label style={{ display: "grid", gap: 6 }}>
             <span>
               Event / Recruitment Banner{" "}
-              <span style={{ fontSize: 12, color: "#65717C" }}>
-                (Optional • auto-converted to WebP ≤ 512 KB)
-              </span>
             </span>
             <input
               ref={fileInputRef}
