@@ -13,7 +13,7 @@ export default async function SuperAdminPage() {
     supabase.from("organizations").select("id, slug, name, mark, directory_group, publication_ready").order("name"),
     supabase
       .from("club_memberships")
-      .select("id, role, created_at, profile:profiles!club_memberships_user_id_fkey(email, full_name), organization:organizations(name, mark)")
+      .select(`id, profile:profiles!club_memberships_user_id_fkey(email, full_name), organization:organizations(name)`)
       .order("created_at", { ascending: false }),
   ]);
 

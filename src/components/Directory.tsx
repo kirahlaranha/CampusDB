@@ -10,11 +10,11 @@ import {
   uniqueLabels,
   type Filters,
 } from "@/lib/filters";
-import type { Organization } from "@/types/organization";
+import type { DirectoryEntry } from "@/types/organization";
 import OrganizationGrid from "./OrganizationGrid";
 import styles from "./Directory.module.css";
 
-export default function Directory({ organizations }: { organizations: Organization[] }) {
+export default function Directory({ organizations }: { organizations: DirectoryEntry[] }) {
   const [filters, setFilters] = useState(emptyFilters);
   const categories = uniqueLabels(organizations.map(categoryOf)).sort();
   const interests = uniqueLabels(organizations.flatMap(interestsOf)).sort();

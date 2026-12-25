@@ -22,6 +22,27 @@ export interface Organization {
   publication_ready: boolean | null;
 }
 
+export type OrganizationCard = Pick<
+  Organization,
+  | "id"
+  | "slug"
+  | "name"
+  | "description"
+  | "directory_group"
+  | "classification_display"
+  | "is_sample"
+>;
+
+export type DirectoryEntry = OrganizationCard &
+  Pick<
+    Organization,
+    | "mark"
+    | "tag"
+    | "directory_subcategory"
+    | "focus_areas"
+    | "activity_domains"
+  >;
+
 export type PostingType = "recruitment" | "event" | "workshop" | "project_opening" | "announcement";
 export type PostingStatus = "draft" | "published" | "closed";
 

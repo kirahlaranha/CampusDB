@@ -25,7 +25,7 @@ export default async function ClubHeadDashboardPage() {
 
   const query = supabase
     .from("portal_postings")
-    .select("id, title, posting_type, summary, status, deadline, created_at, organization:organizations(name, mark)")
+    .select("id, title, posting_type, summary, status, deadline")
     .order("created_at", { ascending: false });
 
   const { data: postings } = orgId ? await query.eq("organization_id", orgId) : await query;

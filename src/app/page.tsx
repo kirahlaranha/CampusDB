@@ -1,12 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import OrganizationGrid from "@/components/OrganizationGrid";
-import { getOrganizations } from "@/lib/organizations";
+import { getFeaturedOrganizations } from "@/lib/organizations";
 import styles from "./home.module.css";
 
 export default async function HomePage() {
-  const organizations = await getOrganizations();
-  const featured = organizations.slice(0, 4);
+  const { featured, total } = await getFeaturedOrganizations();
 
   return (
     <>
@@ -43,7 +42,9 @@ export default async function HomePage() {
           <div className="container">
             <div className={styles.heading}>
               <h2>Featured organizations</h2>
-              <Link href="/organizations">View all {organizations.length} →</Link>
+              <Link href="/organizations">
+                View all{total === null ? "" : ` ${total}`} &rarr;
+              </Link>
             </div>
             <OrganizationGrid organizations={featured} />
           </div>
