@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabase/server";
 import { istDate, activeDeadlines } from "@/lib/deadlines";
@@ -8,6 +8,7 @@ import { istDate, activeDeadlines } from "@/lib/deadlines";
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const PostingSchema = z.object({
+  id: z.string().regex(UUID_REGEX),
   organization_id: z.string().regex(UUID_REGEX),
   title: z.string().min(3).max(140),
   posting_type: z.enum([
@@ -30,6 +31,7 @@ const PostingSchema = z.object({
 });
 
 type PostingFields = {
+  id: string;
   title: string;
   posting_type: string;
   summary: string;
@@ -40,10 +42,18 @@ type PostingFields = {
 };
 
 export type PostingFormState = {
+  nextId?: string;
   error: string | null;
   values?: PostingFields;
   saved?: boolean;
 };
+
+function refreshPostings() {
+  updateTag("public-postings");
+
+  revalidatePath("/portal");
+  revalidatePath("/dashboard");
+}
 
 export async function createPosting(
   _previous: PostingFormState,
@@ -61,6 +71,7 @@ export async function createPosting(
   }
 
   const values = {
+    id: read("id"),
     title: read("title"),
     posting_type: read("posting_type"),
     summary: read("summary"),
@@ -122,6 +133,16 @@ export async function createPosting(
     deadline: input.deadline ? `${input.deadline}T23:59:59.999+05:30` : null,
   });
 
+  if (error?.code === "23505") {
+    refreshPostings();
+
+    return {
+      error:
+        "This request was already processed. Check your postings before creating another.",
+      nextId: crypto.randomUUID(),
+    };
+  }
+
   if (error) {
     return {
       values,
@@ -129,56 +150,86 @@ export async function createPosting(
     };
   }
 
-  revalidatePath("/portal");
-  revalidatePath("/dashboard");
+  refreshPostings();
 
-  return { error: null, saved: true };
+  return { error: null, saved: true, nextId: crypto.randomUUID(), };
 }
 
-export async function updatePostingStatus(
-  postingId: string,
-  status: "draft" | "published" | "closed",
-) {
+export async function changePosting(
+  id: string,
+  revision: number,
+  _previous: string | null,
+  form: FormData,
+): Promise<string | null> {
   const ctx = await getCurrentUserContext();
 
-  if (!ctx) throw new Error("Unauthorized");
-
-  const supabase = await createSupabaseServerClient();
-
-  let query = supabase
-    .from("portal_postings")
-    .update({
-      status,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", postingId);
-
-  if (status === "published") {
-    query = query.or(activeDeadlines());
+  if (!ctx) {
+    return "Please sign in again.";
   }
 
-  const { error } = await query;
+  const action = form.get("action");
 
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/portal");
-  revalidatePath("/dashboard");
-}
-
-export async function deletePosting(postingId: string) {
-  const ctx = await getCurrentUserContext();
-
-  if (!ctx) throw new Error("Unauthorized");
+  if (
+    !UUID_REGEX.test(id) ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    (
+      action !== "publish" &&
+      action !== "close" &&
+      action !== "delete"
+    )
+  ) {
+    return "Invalid request. Refresh the dashboard.";
+  }
 
   const supabase = await createSupabaseServerClient();
 
-  const { error } = await supabase
-    .from("portal_postings")
-    .delete()
-    .eq("id", postingId);
+  const table = supabase.from("portal_postings");
 
-  if (error) throw new Error(error.message);
+  let query =
+    action === "delete"
+      ? table.delete()
+      : table.update({
+        status: action === "publish"
+          ? "published"
+          : "closed",
+      });
 
-  revalidatePath("/portal");
-  revalidatePath("/dashboard");
+  query = query
+    .eq("id", id)
+    .eq("revision", revision);
+
+  if (ctx.systemRole !== "super_admin") {
+    const ids = ctx.clubMemberships.map(
+      (m) => m.organization_id,
+    );
+
+    if (!ids.length) {
+      return "No club is assigned to your account.";
+    }
+
+    query = query.in("organization_id", ids);
+  }
+
+  if (action === "publish") {
+    query = query
+      .in("status", ["draft", "closed"])
+      .or(activeDeadlines());
+  } else if (action === "close") {
+    query = query.eq("status", "published");
+  }
+
+  const { data, error } = await query.select("id");
+
+  if (error) {
+    return "Could not confirm the change. Refresh before retrying.";
+  }
+
+  if (!data?.length) {
+    return "This post changed, expired or is no longer available.";
+  }
+
+  refreshPostings();
+
+  return null;
 }

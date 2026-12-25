@@ -1,22 +1,80 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
+import { redirect } from "next/navigation";
+
+import PostingPagination, {
+  PAGE_SIZE,
+  postingPage,
+  type PostingPageProps,
+} from "@/components/PostingPagination";
+
+import {
+  supabaseUrl as url,
+  supabaseAnonKey as key,
+} from "@/lib/supabase/client";
+
 import { activeDeadlines } from "@/lib/deadlines";
 
-export default async function StudentPortalPage() {
-  const supabase = await createSupabaseServerClient();
-  const { data: postings, error } = await supabase
-    .from("portal_postings")
-    .select(`id, title, posting_type, summary, apply_url, location, deadline, organization:organizations!inner(name, mark)`)
-    .eq("status", "published")
-    .or(activeDeadlines())
-    .eq("organization.publication_ready", true)
-    .order("created_at", { ascending: false });
+const getPublicPostings = unstable_cache(
+  async (deadlines: string, from: number, to: number) => {
+    if (!url || !key) {
+      throw new Error("Missing Supabase configuration.");
+    }
 
-  if (error) {
-    throw new Error(`Failed to load portal postings: ${error.message}`);
+    const { data, error } = await createClient(url, key)
+      .from("portal_postings")
+      .select(`
+        id, title, posting_type, summary,
+        apply_url, location, deadline,
+        organization:organizations!inner(name, mark)
+      `)
+      .eq("status", "published")
+      .or(deadlines)
+      .eq("organization.publication_ready", true)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to + 1);
+
+    if (from > 0 && error?.code === "PGRST103") {
+      return [];
+    }
+
+    if (error) {
+      throw new Error("Could not load public postings.", {
+        cause: error,
+      });
+    }
+
+    return data;
+  },
+  ["portal", url ?? ""],
+  {
+    tags: ["public-postings", "public-organizations"],
+    revalidate: 60,
+  },
+);
+
+export default async function StudentPortalPage({
+                                                  searchParams,
+                                                }: PostingPageProps) {
+  const { page, from, to } = postingPage(
+    (await searchParams).page,
+  );
+
+  const rows = await getPublicPostings(
+    activeDeadlines(),
+    from,
+    to,
+  );
+
+  if (page > 1 && rows.length === 0) {
+    redirect("/portal");
   }
 
+  const postings = rows.slice(0, PAGE_SIZE);
+
   return (
-    <div className="container" style={{ paddingBlock: "48px 96px" }}>
+    <div id="postings" className="container" style={{ paddingBlock: "48px 96px" }}>
       <header style={{ marginBottom: 36, borderBottom: "1px solid #DEE2E6", paddingBottom: 24 }}>
         <p style={{ color: "#E8590C", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>
           STUDENT PORTAL • MIT MANIPAL
@@ -96,6 +154,13 @@ export default async function StudentPortalPage() {
           </p>
         </div>
       )}
+
+      <PostingPagination
+        path="/portal"
+        page={page}
+        hasNext={rows.length > PAGE_SIZE}
+      />
+
     </div>
   );
 }
