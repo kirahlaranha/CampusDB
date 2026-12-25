@@ -54,6 +54,7 @@ export interface PortalPosting {
   posting_type: PostingType;
   summary: string;
   body: string | null;
+  banner_url: string | null;
   apply_url: string | null;
   location: string | null;
   event_date: string | null;

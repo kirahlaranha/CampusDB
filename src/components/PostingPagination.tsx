@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 6;
 
 export type PostingPageProps = {
   searchParams: Promise<{
