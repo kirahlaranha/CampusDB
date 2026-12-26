@@ -168,6 +168,126 @@ export async function createPosting(
   return { error: null, saved: true, nextId: crypto.randomUUID() };
 }
 
+const UpdatePostingSchema = PostingSchema.omit({
+  id: true,
+  organization_id: true,
+});
+
+export type EditPostingState = {
+  error: string | null;
+  saved?: boolean;
+};
+
+export async function updatePosting(
+  id: string,
+  organizationId: string,
+  revision: number,
+  previousBannerUrl: string | null,
+  _previous: EditPostingState,
+  formData: FormData,
+): Promise<EditPostingState> {
+  const ctx = await getCurrentUserContext();
+  if (!ctx) {
+    return { error: "Please sign in again to edit this post." };
+  }
+
+  if (
+    !UUID_REGEX.test(id) ||
+    !UUID_REGEX.test(organizationId) ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1
+  ) {
+    return { error: "Invalid post reference. Refresh the dashboard." };
+  }
+
+  const isAllowed =
+    ctx.systemRole === "super_admin" ||
+    ctx.clubMemberships.some((m) => m.organization_id === organizationId);
+
+  if (!isAllowed) {
+    return { error: "You are not authorized to edit this post." };
+  }
+
+  function read(name: string) {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+  }
+
+  const rawBanner = read("banner_url").trim() || null;
+
+  const result = UpdatePostingSchema.safeParse({
+    title: read("title"),
+    posting_type: read("posting_type"),
+    summary: read("summary"),
+    banner_url: rawBanner,
+    body: read("body") || null,
+    apply_url: read("apply_url"),
+    location: read("location") || null,
+    event_date: read("event_date") || null,
+    deadline: read("deadline"),
+    status: read("status"),
+  });
+
+  if (!result.success) {
+    const messages: Record<string, string> = {
+      title: "Title must be 3–140 characters.",
+      summary: "Summary must be 10–400 characters.",
+      location: "Location must be 120 characters or fewer.",
+      apply_url: "Enter a valid registration URL.",
+      banner_url: "Uploaded banner URL is invalid.",
+      posting_type: "Choose a valid posting type.",
+      status: "Choose a valid posting status.",
+      deadline: "Deadline cannot be in the past. Choose today or a future date.",
+    };
+
+    const field = String(result.error.issues[0]?.path[0]);
+    return { error: messages[field] ?? "Check the posting details and try again." };
+  }
+
+  const input = result.data;
+  const nextBannerUrl = input.banner_url || null;
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("portal_postings")
+    .update({
+      title: input.title,
+      posting_type: input.posting_type,
+      summary: input.summary,
+      banner_url: nextBannerUrl,
+      apply_url: input.apply_url || null,
+      location: input.location || null,
+      deadline: input.deadline ? `${input.deadline}T23:59:59.999+05:30` : null,
+      status: input.status,
+    })
+    .eq("id", id)
+    .eq("organization_id", organizationId)
+    .eq("revision", revision)
+    .select("id");
+
+  if (error) {
+    return { error: "Could not save changes. Check the details and try again." };
+  }
+
+  if (!data?.length) {
+    return { error: "This post was updated elsewhere. Refresh before retrying." };
+  }
+
+  // Delete the old banner from Storage only after the DB update succeeds
+  if (
+    previousBannerUrl &&
+    previousBannerUrl !== nextBannerUrl &&
+    previousBannerUrl.startsWith(BUCKET_PREFIX)
+  ) {
+    const oldPath = previousBannerUrl.slice(BUCKET_PREFIX.length);
+    await supabase.storage.from("posting-banners").remove([oldPath]);
+  }
+
+  refreshPostings();
+  return { error: null, saved: true };
+}
+
+
 export async function changePosting(
   id: string,
   revision: number,

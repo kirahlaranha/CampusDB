@@ -33,7 +33,7 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
     const query = supabase
       .from("portal_postings")
       .select(
-        "id, title, posting_type, summary, status, deadline, revision",
+        "id, organization_id, title, posting_type, summary, banner_url, apply_url, location, status, deadline, revision",
         { count: "exact" },
       )
       .order("created_at", {ascending: false})
@@ -56,7 +56,6 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
         cause: error,
       });
     }
-    await query;
 
     return (
       <div className="container" style={{paddingBlock: "48px 96px"}}>
@@ -117,11 +116,11 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
                 </div>
 
                 <PostingActions
-                  id={post.id}
-                  revision={post.revision}
+                  post={post}
                   published={post.status === "published"}
                   expired={isExpired(post.deadline)}
                 />
+
 
               </div>
             ))}
