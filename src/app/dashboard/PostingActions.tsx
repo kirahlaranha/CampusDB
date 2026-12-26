@@ -1,18 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { changePosting } from "@/app/actions/postings";
+import EditPostingForm, { type EditablePost } from "./EditPostingForm";
 
 type Props = {
-  id: string;
-  revision: number;
+  post: EditablePost;
   published: boolean;
   expired: boolean;
 };
 
-export default function PostingActions({ id, revision, published, expired}: Props) {
+export default function PostingActions({ post, published, expired }: Props) {
+  const [editing, setEditing] = useState(false);
   const [error, submit, pending] = useActionState(
-    changePosting.bind(null, id, revision),
+    changePosting.bind(null, post.id, post.revision),
     null,
   );
 
@@ -20,45 +21,61 @@ export default function PostingActions({ id, revision, published, expired}: Prop
     return (
       <p role="alert" style={{ color: "#8B0000" }}>
         {error}{" "}
-        <button onClick={() => window.location.reload()}>
-          Refresh
-        </button>
+        <button onClick={() => window.location.reload()}>Refresh</button>
       </p>
     );
   }
 
   return (
-    <form
-      action={submit}
-      style={{ display: "flex", gap: 8 }}
-    >
-      {(published || !expired) && (
+    <>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <button
-          name="action"
-          value={published ? "close" : "publish"}
+          type="button"
+          onClick={() => setEditing((prev) => !prev)}
           disabled={pending}
           className="btn-secondary"
         >
-          {published ? "Close" : "Publish"}
+          {editing ? "Close Editor" : "Edit"}
         </button>
-      )}
 
-      <button
-        name="action"
-        value="delete"
-        disabled={pending}
-        style={{
-          padding: "8px 12px",
-          border: "1px solid #FFA8A8",
-          background: "#FFF5F5",
-          color: "#C92A2A",
-          cursor: "pointer",
-          fontWeight: 700,
-          fontSize: 12,
-        }}
-      >
-        Delete
-      </button>
-    </form>
+        <form action={submit} style={{ display: "flex", gap: 8 }}>
+          {(published || !expired) && (
+            <button
+              name="action"
+              value={published ? "close" : "publish"}
+              disabled={pending}
+              className="btn-secondary"
+            >
+              {published ? "Close" : "Publish"}
+            </button>
+          )}
+
+          <button
+            name="action"
+            value="delete"
+            disabled={pending}
+            style={{
+              padding: "8px 12px",
+              border: "1px solid #FFA8A8",
+              background: "#FFF5F5",
+              color: "#C92A2A",
+              cursor: "pointer",
+              fontWeight: 700,
+              fontSize: 12,
+            }}
+          >
+            Delete
+          </button>
+        </form>
+      </div>
+
+      {editing && (
+        <EditPostingForm
+          key={`${post.id}-${post.revision}`}
+          post={post}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </>
   );
 }
