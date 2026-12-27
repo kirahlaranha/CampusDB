@@ -1,10 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import {
-  createSupabaseServerClient,
-  getCurrentUserContext,
-} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabase/server";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 export async function signOutAction() {
   const supabase = await createSupabaseServerClient();
@@ -49,9 +47,9 @@ export async function changePassword(
     };
   }
 
-  if (password.length < 8) {
+  if (Array.from(password).length < MIN_PASSWORD_LENGTH) {
     return {
-      error: "Use at least 8 characters.",
+      error: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
     };
   }
 
