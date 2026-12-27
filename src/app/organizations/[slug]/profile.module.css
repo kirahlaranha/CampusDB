@@ -46,7 +46,7 @@
   display: grid;
   gap: 14px;
   padding: 24px;
-  background: #fff5ec;
+  background: var(--warm);
   border-top: 4px solid var(--orange);
   border-radius: var(--radius);
   font-size: 0.95rem;

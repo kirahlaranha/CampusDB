@@ -23,7 +23,7 @@
   margin-top: 6px;
   height: 48px;
   padding-inline: 12px;
-  border: 1px solid #a6afb8;
+  border: 1px solid var(--control);
   border-radius: 8px;
 }
 .groups,
@@ -46,7 +46,7 @@
 }
 .groups button[aria-pressed="true"] {
   background: var(--ink);
-  color: white;
+  color: var(--paper);
   border-color: var(--ink);
 }
 .summary {

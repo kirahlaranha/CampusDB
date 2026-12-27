@@ -18,7 +18,7 @@ export default function PostingActions({ id, revision, published, expired}: Prop
 
   if (error) {
     return (
-      <p role="alert" style={{ color: "#8B0000" }}>
+      <p role="alert" style={{ color: "var(--danger)" }}>
         {error}{" "}
         <button onClick={() => window.location.reload()}>
           Refresh
@@ -30,7 +30,7 @@ export default function PostingActions({ id, revision, published, expired}: Prop
   return (
     <form
       action={submit}
-      style={{ display: "flex", gap: 8 }}
+      style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
     >
       {(published || !expired) && (
         <button
@@ -49,9 +49,9 @@ export default function PostingActions({ id, revision, published, expired}: Prop
         disabled={pending}
         style={{
           padding: "8px 12px",
-          border: "1px solid #FFA8A8",
-          background: "#FFF5F5",
-          color: "#C92A2A",
+          border: "1px solid var(--danger-line)",
+          background: "var(--danger-bg)",
+          color: "var(--danger)",
           cursor: "pointer",
           fontWeight: 700,
           fontSize: 12,

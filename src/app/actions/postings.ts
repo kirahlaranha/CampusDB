@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabase/server";
 import { istDate, activeDeadlines } from "@/lib/deadlines";
+import { POSTING_TYPES, BRANCH_TAGS, INTEREST_TAGS, missingTags } from "@/lib/posting-tags";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -11,13 +12,14 @@ const PostingSchema = z.object({
   id: z.string().regex(UUID_REGEX),
   organization_id: z.string().regex(UUID_REGEX),
   title: z.string().min(3).max(140),
-  posting_type: z.enum([
-    "recruitment",
-    "event",
-    "workshop",
-    "project_opening",
-    "announcement",
-  ]),
+  posting_type: z.enum(POSTING_TYPES),
+  branch_tags: z.array(z.enum(BRANCH_TAGS))
+    .max(BRANCH_TAGS.length)
+    .refine((tags) => new Set(tags).size === tags.length)
+    .refine((tags) => !tags.includes("All Branches") || tags.length === 1),
+  interest_tags: z.array(z.enum(INTEREST_TAGS))
+    .max(INTEREST_TAGS.length)
+    .refine((tags) => new Set(tags).size === tags.length),
   summary: z.string().min(10).max(400),
   body: z.string().max(5000).optional().nullable(),
   apply_url: z.string().url().optional().or(z.literal("")).nullable(),
@@ -34,6 +36,8 @@ type PostingFields = {
   id: string;
   title: string;
   posting_type: string;
+  branch_tags: string[];
+  interest_tags: string[];
   summary: string;
   apply_url: string;
   location: string;
@@ -74,6 +78,8 @@ export async function createPosting(
     id: read("id"),
     title: read("title"),
     posting_type: read("posting_type"),
+    branch_tags: formData.getAll("branch_tags").map(String),
+    interest_tags: formData.getAll("interest_tags").map(String),
     summary: read("summary"),
     apply_url: read("apply_url"),
     location: read("location"),
@@ -96,6 +102,8 @@ export async function createPosting(
       location: "Location must be 120 characters or fewer.",
       apply_url: "Enter a valid registration URL.",
       posting_type: "Choose a valid posting type.",
+      branch_tags: "Choose valid branches or All Branches on its own.",
+      interest_tags: "Choose valid interests.",
       status: "Choose a valid posting status.",
       deadline: "Deadline cannot be in the past. Choose today or a future date.",
     };
@@ -125,13 +133,21 @@ export async function createPosting(
 
   const supabase = await createSupabaseServerClient();
 
+  // Omit empty arrays so untagged posts still work before the additive migration.
+  const { branch_tags, interest_tags, ...fields } = input;
   const { error } = await supabase.from("portal_postings").insert({
-    ...input,
+    ...fields,
+    ...(branch_tags.length ? { branch_tags } : {}),
+    ...(interest_tags.length ? { interest_tags } : {}),
     created_by: ctx.userId,
     apply_url: input.apply_url || null,
     event_date: input.event_date || null,
     deadline: input.deadline ? `${input.deadline}T23:59:59.999+05:30` : null,
   });
+
+  if (missingTags(error)) {
+    return { values, error: "Tag storage is unavailable. Ask an admin to apply the posting tags migration." };
+  }
 
   if (error?.code === "23505") {
     refreshPostings();

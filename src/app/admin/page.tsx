@@ -27,19 +27,19 @@ export default async function SuperAdminPage() {
 
   return (
     <div className="container" style={{ paddingBlock: "48px 96px" }}>
-      <header style={{ marginBottom: 36, borderBottom: "1px solid #DEE2E6", paddingBottom: 24 }}>
-        <p style={{ color: "#E8590C", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>
+      <header style={{ marginBottom: 36, borderBottom: "1px solid var(--line)", paddingBottom: 24 }}>
+        <p style={{ color: "var(--accent)", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>
           SUPER ADMIN CONSOLE
         </p>
         <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>CampusDB Governance</h1>
-        <p style={{ fontSize: 14, color: "#495057" }}>
+        <p style={{ fontSize: 14, color: "var(--muted)" }}>
           Assign or revoke Club Heads during board handovers and control organization publication visibility.
         </p>
       </header>
 
-      <section style={{ background: "#F8F9FA", border: "1px solid #DEE2E6", padding: 24, marginBottom: 40 }}>
+      <section style={{ background: "var(--surface)", border: "1px solid var(--line)", padding: 24, marginBottom: 40 }}>
         <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Assign Club Head Handle</h2>
-        <p style={{ fontSize: 13, color: "#65717C", marginBottom: 16 }}>
+        <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 16 }}>
           Create the Club Head user in <strong>Supabase Auth -&gt; Users</strong> first, then assign their email below.
         </p>
         <form action={handleAssign} style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -48,12 +48,12 @@ export default async function SuperAdminPage() {
             name="email"
             required
             placeholder="president@learner.manipal.edu"
-            style={{ padding: "10px 12px", border: "1px solid #CED4DA", background: "#FFFFFF", minWidth: 260 }}
+            style={{ padding: "10px 12px", border: "1px solid var(--control)", background: "var(--paper)", minWidth: 0, width: "min(100%, 300px)" }}
           />
           <select
             name="organizationId"
             required
-            style={{ padding: "10px 12px", border: "1px solid #CED4DA", background: "#FFFFFF", minWidth: 260 }}
+            style={{ padding: "10px 12px", border: "1px solid var(--control)", background: "var(--paper)", minWidth: 0, width: "min(100%, 300px)" }}
           >
             <option value="">Select Organization...</option>
             {(organizations ?? []).map((org) => (
@@ -82,10 +82,11 @@ export default async function SuperAdminPage() {
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
+                  flexWrap: "wrap", gap: 10,
                   alignItems: "center",
                   padding: 14,
-                  border: "1px solid #DEE2E6",
-                  background: "#FFFFFF",
+                  border: "1px solid var(--line)",
+                  background: "var(--paper)",
                 }}
               >
                 <div>
@@ -94,7 +95,7 @@ export default async function SuperAdminPage() {
                 <form action={revokeClubHead.bind(null, m.id)}>
                   <button
                     type="submit"
-                    style={{ padding: "6px 12px", border: "1px solid #FFA8A8", background: "#FFF5F5", color: "#C92A2A", cursor: "pointer", fontWeight: 700, fontSize: 12 }}
+                    style={{ padding: "6px 12px", border: "1px solid var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger)", cursor: "pointer", fontWeight: 700, fontSize: 12 }}
                   >
                     Revoke Access
                   </button>
@@ -118,13 +119,13 @@ export default async function SuperAdminPage() {
                 justifyContent: "space-between",
                 alignItems: "center",
                 padding: 12,
-                border: "1px solid #DEE2E6",
-                background: "#FFFFFF",
+                border: "1px solid var(--line)",
+                background: "var(--paper)",
               }}
             >
               <div>
                 <strong>{org.name}</strong>{" "}
-                <span style={{ fontSize: 12, color: "#65717C" }}>({org.directory_group || "Unclassified"})</span>
+                <span style={{ fontSize: 12, color: "var(--muted)" }}>({org.directory_group || "Unclassified"})</span>
               </div>
               <form action={toggleOrganizationPublished.bind(null, org.id, !org.publication_ready)}>
                 <button type="submit" className="btn-secondary">

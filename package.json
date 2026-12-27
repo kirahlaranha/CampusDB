@@ -14,7 +14,7 @@
     "import:dry-run": "node maintenance/scripts/import-test.js",
     "import:apply": "node -e \"console.error('Manual review required. Read maintenance/README.md first.'); process.exitCode=1\"",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test tests/filters.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/filters.test.mjs tests/postings.test.mjs",
     "validate:import": "node maintenance/scripts/validate-import.mjs"
   },
   "dependencies": {

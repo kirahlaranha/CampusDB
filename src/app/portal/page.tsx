@@ -1,145 +1,65 @@
-import { createClient } from "@supabase/supabase-js";
-import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { groups } from "@/lib/filters";
+import { getListings } from "@/lib/listings";
+import { parseListingFilters, filterListings, postingPageHref, displayType } from "@/lib/posting-tags";
+import PostingPagination, { postingPage, type PostingPageProps } from "@/components/PostingPagination";
+import PostingTags from "@/components/PostingTags";
+import ListingControls from "./ListingControls";
+import styles from "./portal.module.css";
 
-import PostingPagination, {
-  PAGE_SIZE,
-  postingPage,
-  type PostingPageProps,
-} from "@/components/PostingPagination";
+export const metadata = { title: "Posts | CampusDB" };
 
-import {
-  supabaseUrl as url,
-  supabaseAnonKey as key,
-} from "@/lib/supabase/client";
-
-import { activeDeadlines } from "@/lib/deadlines";
-
-const getPublicPostings = unstable_cache(
-  async (deadlines: string, from: number, to: number) => {
-    if (!url || !key) {
-      throw new Error("Missing Supabase configuration.");
-    }
-
-    const { data, error } = await createClient(url, key)
-      .from("portal_postings")
-      .select(`
-        id, title, posting_type, summary,
-        apply_url, location, deadline,
-        organization:organizations!inner(name, mark)
-      `)
-      .eq("status", "published")
-      .or(deadlines)
-      .eq("organization.publication_ready", true)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, to + 1);
-
-    if (from > 0 && error?.code === "PGRST103") {
-      return [];
-    }
-
-    if (error) {
-      throw new Error("Could not load public postings.", {
-        cause: error,
-      });
-    }
-
-    return data;
-  },
-  ["portal", url ?? ""],
-  {
-    tags: ["public-postings", "public-organizations"],
-    revalidate: 60,
-  },
-);
-
-export default async function StudentPortalPage({
-                                                  searchParams,
-                                                }: PostingPageProps) {
-  const { page, from, to } = postingPage(
-    (await searchParams).page,
-  );
-
-  const rows = await getPublicPostings(
-    activeDeadlines(),
-    from,
-    to,
-  );
-
-  if (page > 1 && rows.length === 0) {
-    redirect("/portal");
-  }
-
-  const postings = rows.slice(0, PAGE_SIZE);
+export default async function PostsPage({ searchParams }: PostingPageProps) {
+  const params = await searchParams;
+  const filters = parseListingFilters(params, groups);
+  const { page, from, to } = postingPage(params.page);
+  const { rows, tags } = await getListings();
+  const clubs = new Map(rows.map(({ organization }) => [organization.slug, organization.name]));
+  const organizations = Array.from(clubs.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  if (!tags) filters.branch = filters.interest = "";
+  const matches = filterListings(rows, filters);
+  if (page > 1 && from >= matches.length) redirect(postingPageHref("/portal", 1, filters));
+  const posts = matches.slice(from, to + 1);
 
   return (
-    <div id="postings" className="container" style={{ paddingBlock: "48px 96px" }}>
-      <header style={{ marginBottom: 36, borderBottom: "1px solid #DEE2E6", paddingBottom: 24 }}>
-        <p style={{ color: "#E8590C", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>
-          STUDENT PORTAL • MIT MANIPAL
-        </p>
-        <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>Campus Postings & Recruitments</h1>
-        <p style={{ fontSize: 15, color: "#495057" }}>
-          Live board recruitments, workshops, and announcements published by MIT Manipal student organizations.
-        </p>
+    <section className={`container ${styles.page}`}>
+      <header className={styles.header}>
+        <p className="eyebrow">Posts · MIT Manipal</p>
+        <h1>Current Listings</h1>
+        <p>Recruitment, workshops, events and announcements from MIT Manipal student organizations.</p>
       </header>
-
-      {postings && postings.length > 0 ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 24 }}>
-          {postings.map((post) => {
-            const org = Array.isArray(post.organization) ? post.organization[0] : post.organization;
+      <ListingControls key={JSON.stringify(filters)} filters={filters} organizations={organizations}
+        groups={groups} tags={tags} />
+      <div className={styles.results} id="postings">
+        <p role="status">
+          {matches.length ? `Showing ${from + 1}–${from + posts.length} of ${matches.length}` : "0"} {matches.length === 1 ? "post" : "posts"}
+        </p>
+      </div>
+      {posts.length ? (
+        <div className={styles.grid}>
+          {posts.map((post) => {
+            const org = post.organization;
+            const type = displayType(post.posting_type);
             return (
-              <article
-                key={post.id}
-                style={{
-                  background: "#FFFFFF",
-                  border: "1px solid #DEE2E6",
-                  borderTop: "4px solid #E8590C",
-                  padding: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 12,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", color: "#E8590C" }}>
-                    {post.posting_type.replace("_", " ")}
-                  </span>
-                  {org && (
-                    <span style={{ fontSize: 11, fontWeight: 700, background: "#F1F3F5", padding: "2px 8px" }}>
-                      {org.mark || org.name}
-                    </span>
-                  )}
-                </div>
-
-                <h2 style={{ fontSize: 18, fontWeight: 800, color: "#212529" }}>{post.title}</h2>
-                <p style={{ fontSize: 14, color: "#495057", lineHeight: 1.55 }}>{post.summary}</p>
-
-                {post.location && (
-                  <p style={{ fontSize: 12, color: "#65717C" }}>
-                    <strong>Venue:</strong> {post.location}
-                  </p>
-                )}
-
+              <article key={post.id} className={styles.card}>
+                <Link className={styles.club} href={`/organizations/${org.slug}`} prefetch={false}>
+                  {org.name}
+                </Link>
+                <PostingTags type={type} branches={post.branch_tags} interests={post.interest_tags} />
+                <h2>{post.title}</h2>
+                <p className={styles.summary}>{post.summary}</p>
+                {post.location && <p className={styles.venue}><strong>Venue</strong> · {post.location}</p>}
                 {post.deadline && (
-                  <p style={{ fontSize: 12, color: "#C92A2A", fontWeight: 700 }}>
-                    Deadline: {new Date(post.deadline).toLocaleDateString("en-IN", {
-                    dateStyle: "medium",
-                    timeZone: "Asia/Kolkata",
-                  })}
+                  <p className={styles.deadline}>
+                    Deadline · <time dateTime={post.deadline}>{new Date(post.deadline).toLocaleDateString("en-IN", {
+                      dateStyle: "medium", timeZone: "Asia/Kolkata",
+                    })}</time>
                   </p>
                 )}
-
                 {post.apply_url && (
-                  <a
-                    href={post.apply_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-primary"
-                    style={{ marginTop: "auto", justifyContent: "center" }}
-                  >
-                    Apply / Register ↗
+                  <a className="btn-primary" href={post.apply_url} target="_blank" rel="noreferrer">
+                    {type === "recruitment" ? "Apply" : type === "announcement" ? "View details" : "Register"} ↗
                   </a>
                 )}
               </article>
@@ -147,21 +67,12 @@ export default async function StudentPortalPage({
           })}
         </div>
       ) : (
-        <div style={{ padding: 48, border: "2px dashed #DEE2E6", textAlign: "center", background: "#F8F9FA" }}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>No active postings yet</h2>
-          <p style={{ fontSize: 14, color: "#65717C" }}>
-            Club recruitments, workshops, and project openings will appear here as soon as club heads publish them.
-          </p>
+        <div className={styles.empty}>
+          <h2>{rows.length ? "No matching posts" : "No active posts yet"}</h2>
+          {rows.length ? <Link href="/portal">Clear all filters</Link> : <p>New posts will appear here when clubs publish them.</p>}
         </div>
       )}
-
-      <PostingPagination
-        path="/portal"
-        page={page}
-        hasNext={rows.length > PAGE_SIZE}
-      />
-
-    </div>
+      <PostingPagination path="/portal" page={page} hasNext={matches.length > to + 1} filters={filters} />
+    </section>
   );
 }
-

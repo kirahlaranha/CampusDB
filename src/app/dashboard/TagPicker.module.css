@@ -1,0 +1,8 @@
+.picker { min-width: 0; border: 1px solid var(--line); background: var(--paper); }
+.picker summary { font-weight: 650; padding: 12px; }
+.picker summary span, .picker p { color: var(--muted); font-size: 14px; font-weight: 400; }
+.picker p { padding-inline: 12px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 6px; padding: 12px; }
+.choices label { display: flex; gap: 8px; align-items: center; padding: 6px; cursor: pointer; font-size: 14px; }
+.choices label:has(:checked) { background: var(--warm); }
+.choices input { margin: 0; width: 17px; height: 17px; flex-shrink: 0; }

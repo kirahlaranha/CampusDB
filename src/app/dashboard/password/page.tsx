@@ -60,7 +60,7 @@ export default function PasswordPage() {
               }
               style={{
                 padding: 10,
-                border: "1px solid #adb5bd",
+                border: "1px solid var(--control)",
                 borderRadius: 8,
                 minWidth: 0,
               }}
@@ -69,13 +69,13 @@ export default function PasswordPage() {
         ))}
 
         {!pending && state.error && (
-          <p role="alert" style={{ color: "#c92a2a" }}>
+          <p role="alert" style={{ color: "var(--danger)" }}>
             {state.error}
           </p>
         )}
 
         {!pending && state.success && (
-          <p role="status" style={{ color: "#087f5b" }}>
+          <p role="status" style={{ color: "var(--success)" }}>
             Password changed. Use your new password next
             time you sign in.
           </p>

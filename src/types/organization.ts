@@ -52,6 +52,8 @@ export interface PortalPosting {
   created_by: string;
   title: string;
   posting_type: PostingType;
+  branch_tags?: string[];
+  interest_tags?: string[];
   summary: string;
   body: string | null;
   apply_url: string | null;

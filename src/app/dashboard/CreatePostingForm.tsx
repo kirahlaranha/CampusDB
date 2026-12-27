@@ -6,13 +6,16 @@ import {
   createPosting,
   type PostingFormState,
 } from "@/app/actions/postings";
+import { POSTING_TYPES, labels, BRANCH_TAGS, INTEREST_TAGS } from "@/lib/posting-tags";
+
+import TagPicker from "./TagPicker";
 
 const initial: PostingFormState = { error: null };
 
 const fieldStyle = {
   padding: "10px 12px",
-  border: "1px solid #CED4DA",
-  background: "#FFFFFF",
+  border: "1px solid var(--control)",
+  background: "var(--paper)",
   minWidth: 0,
 };
 
@@ -22,7 +25,8 @@ const rowStyle = {
   gap: 12,
 };
 
-export default function CreatePostingForm({ organizationId, initialId }: {
+export default function CreatePostingForm({ organizationId, initialId, tagsEnabled }: {
+  tagsEnabled: boolean;
   organizationId: string;
   initialId: string;
 }){
@@ -73,16 +77,27 @@ export default function CreatePostingForm({ organizationId, initialId }: {
             key={values?.posting_type ?? "initial-type"}
             name="posting_type"
             aria-label="Posting type"
-            defaultValue={values?.posting_type ?? "recruitment"}
+            defaultValue={values?.posting_type ?? ""}
+            required
             style={fieldStyle}
           >
-            <option value="recruitment">Recruitment</option>
-            <option value="event">Event</option>
-            <option value="workshop">Workshop</option>
-            <option value="project_opening">Project Opening</option>
-            <option value="announcement">Announcement</option>
+            <option value="" disabled>Select posting type</option>
+            {POSTING_TYPES.map((type) => (
+              <option key={type} value={type}>{labels[type]}</option>
+            ))}
           </select>
         </div>
+
+        {tagsEnabled ? (
+          <div key={state.nextId ?? values?.id ?? initialId} style={{display: "grid", gap: 10, minWidth: 0}}>
+            <TagPicker name="branch_tags" label="Relevant branches" options={BRANCH_TAGS} initial={values?.branch_tags} />
+            <TagPicker name="interest_tags" label="Interests" options={INTEREST_TAGS} initial={values?.interest_tags} />
+          </div>
+        ) : (
+          <p style={{fontSize: 14, color: "var(--muted)"}}>
+            Branch and interest tags will be available after the admin applies the posting tags migration.
+          </p>
+        )}
 
         <label style={{ display: "grid", gap: 6 }}>
           Summary (10–400 characters)
@@ -132,9 +147,9 @@ export default function CreatePostingForm({ organizationId, initialId }: {
           <p
             role="alert"
             style={{
-              color: "#C92A2A",
-              background: "#FFF5F5",
-              border: "1px solid #FFC9C9",
+              color: "var(--danger)",
+              background: "var(--danger-bg)",
+              border: "1px solid var(--danger-line)",
               padding: 12,
               borderRadius: 6,
               fontSize: 14,
@@ -148,8 +163,8 @@ export default function CreatePostingForm({ organizationId, initialId }: {
           <p
             role="status"
             style={{
-              color: "#2B8A3E",
-              background: "#EBFBEE",
+              color: "var(--success)",
+              background: "var(--success-bg)",
               padding: 12,
               borderRadius: 6,
               fontSize: 14,
