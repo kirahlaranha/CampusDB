@@ -2,6 +2,7 @@ import PostingTags from "@/components/PostingTags";
 import { missingTags } from "@/lib/posting-tags";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabase/server";
+import type { EditablePost } from "./EditPostingForm";
 import PostingActions from "./PostingActions";
 import CreatePostingForm from "./CreatePostingForm";
 import { isExpired } from "@/lib/deadlines";
@@ -31,11 +32,7 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
     (await searchParams).page,
   );
 
-  const fields = "id, title, posting_type, summary, status, deadline, revision";
-  type Row = {
-    id: string; title: string; posting_type: string; summary: string; status: string;
-    deadline: string | null; revision: number; branch_tags?: string[]; interest_tags?: string[];
-  };
+  const fields = "id, organization_id, title, posting_type, summary, banner_url, apply_url, location, status, deadline, revision";
   function readPosts(withTags: boolean) {
     const query = supabase.from("portal_postings")
       .select(withTags ? fields + ", branch_tags, interest_tags" : fields, { count: "exact" })
@@ -43,7 +40,7 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
       .order("id", { ascending: false })
       .range(from, to);
     if (orgId) query.eq("organization_id", orgId);
-    return query.overrideTypes<Row[], { merge: false }>();
+    return query.overrideTypes<EditablePost[], { merge: false }>();
   }
   const first = await readPosts(true);
   const tagsEnabled = !missingTags(first.error);
@@ -107,7 +104,7 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
                 flexWrap: "wrap",
               }}
             >
-              <div>
+              <div style={{minWidth: 0}}>
               <span
                 style={{fontSize: 11, fontWeight: 800, textTransform: "uppercase", color: "var(--accent)", marginRight: 8}}>
                 <span style={{color: isExpired(post.deadline) ? "var(--danger)" : "inherit"}}>
@@ -121,8 +118,9 @@ export default async function ClubHeadDashboardPage({ searchParams, }: PostingPa
               </div>
 
               <PostingActions
-                id={post.id}
-                revision={post.revision}
+                key={`${post.id}-${post.revision}`}
+                post={post}
+                tagsEnabled={tagsEnabled}
                 published={post.status === "published"}
                 expired={isExpired(post.deadline)}
               />

@@ -17,9 +17,9 @@ This project uses Node.js 24 and npm. If your clone has moved, copy `.env.local`
 
 ## Enable branch and interest tags
 
-For a working CampusDB database that already supports posts and the December 25 updates, run only the new migration.
+If your database already supports post banners from main, only the tag migration is needed. If banner storage has not yet been set up, apply `20261226000001_posting_banners.sql` first. Run the banner script only once because it creates storage policies. If you previously ran the tag SQL manually, the tag columns are already present. The same tag script has been renumbered to avoid a version collision.
 
-1. Open `supabase/migrations/20261226000001_posting_tags.sql` in VS Code and copy the complete file.
+1. Open `supabase/migrations/20261226000002_posting_tags.sql` in VS Code and copy the complete file.
 2. Open your intended project in Supabase. Go to **SQL Editor > New query**. Paste the SQL, review it and click **Run** once.
 3. Reload the dashboard. Allow about a minute for the public Posts cache to refresh. If the controls are still missing, restart the development server.
 

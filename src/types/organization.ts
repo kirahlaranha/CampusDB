@@ -56,6 +56,7 @@ export interface PortalPosting {
   interest_tags?: string[];
   summary: string;
   body: string | null;
+  banner_url: string | null;
   apply_url: string | null;
   location: string | null;
   event_date: string | null;

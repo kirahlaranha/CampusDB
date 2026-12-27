@@ -6,7 +6,7 @@ import { groupOf } from "./filters";
 import { missingTags } from "./posting-tags";
 import { supabaseUrl as url, supabaseAnonKey as key } from "./supabase/client";
 
-const fields = "id,title,posting_type,summary,apply_url,location,deadline,organization:organizations!inner(name,mark,slug,directory_group,classification_display)";
+const fields = "id,title,posting_type,summary,banner_url,apply_url,location,deadline,organization:organizations!inner(name,mark,slug,directory_group,classification_display)";
 const batchSize = 200;
 type Club = {
   name: string;
@@ -20,6 +20,7 @@ type PublicPost = {
   title: string;
   posting_type: string;
   summary: string;
+  banner_url: string | null;
   location: string | null;
   deadline: string | null;
   apply_url: string | null;
@@ -55,7 +56,7 @@ const loadBatch = unstable_cache(
     if (error) throw new Error("Could not load public postings.", { cause: error });
     return { rows: data, tags, count };
   },
-  ["public-listings-v2", url ?? ""],
+  ["public-listings-v3", url ?? ""],
   { tags: ["public-postings", "public-organizations"], revalidate: 60 },
 );
 

@@ -4,6 +4,7 @@ import { groups } from "@/lib/filters";
 import { getListings } from "@/lib/listings";
 import { parseListingFilters, filterListings, postingPageHref, displayType } from "@/lib/posting-tags";
 import PostingPagination, { postingPage, type PostingPageProps } from "@/components/PostingPagination";
+import BannerLightbox from "@/components/BannerLightbox";
 import PostingTags from "@/components/PostingTags";
 import ListingControls from "./ListingControls";
 import styles from "./portal.module.css";
@@ -43,6 +44,9 @@ export default async function PostsPage({ searchParams }: PostingPageProps) {
             const type = displayType(post.posting_type);
             return (
               <article key={post.id} className={styles.card}>
+                {post.banner_url && (
+                  <BannerLightbox src={post.banner_url} alt={`${post.title} banner`} />
+                )}
                 <Link className={styles.club} href={`/organizations/${org.slug}`} prefetch={false}>
                   {org.name}
                 </Link>

@@ -147,7 +147,7 @@ Use a Supabase publishable key or legacy anonymous key. Never expose service rol
 
 ### 3. Configure the database
 
-For an existing project with the December 25 migrations, apply only `20261226000001_posting_tags.sql` in the Supabase SQL Editor. See [the Windows setup guide](START-HERE.md) for details.
+If banner storage from main is already configured, apply only `20261226000002_posting_tags.sql` in the Supabase SQL Editor. See [the Windows setup guide](START-HERE.md) for details.
 
 For a new Supabase project, execute the SQL migrations from `supabase/migrations/` in ascending filename order.
 
@@ -161,7 +161,8 @@ For a new Supabase project, execute the SQL migrations from `supabase/migrations
 | `20261224000002_portal_post_visibility.sql` | Public posting visibility rules |
 | `20261225000001_posting_pagination_indexes.sql` | Posting pagination indexes |
 | `20261225000002_posting_write_guards.sql` | Posting revisions and duplicate submission checks |
-| `20261226000001_posting_tags.sql` | Optional branch and interest lists |
+| `20261226000001_posting_banners.sql` | Post image storage and permissions |
+| `20261226000002_posting_tags.sql` | Optional branch and interest lists |
 
 
 ### 4. Start the development server
@@ -223,4 +224,3 @@ Under Active Development
 ---
 
 **Find your people, pursue your passion — discover clubs, student projects, events and recruitment opportunities at MIT Manipal, all in one place with CampusDB.**
-
