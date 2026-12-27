@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { postingPageHref } from "@/lib/posting-tags";
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 6;
 export type PostingPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
