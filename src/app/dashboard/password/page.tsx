@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { changePassword } from "@/app/actions/auth";
+import PasswordField from "@/components/PasswordField";
 
 const fields = [
   ["currentPassword", "Current password"],
@@ -37,35 +38,19 @@ export default function PasswordPage() {
         style={{ display: "grid", gap: 16 }}
       >
         {fields.map(([name, label]) => (
-          <label
+          <PasswordField
             key={name}
-            style={{
-              display: "grid",
-              gap: 6,
-              fontWeight: 600,
-            }}
-          >
-            {label}
-
-            <input
-              type="password"
-              name={name}
-              required
-              disabled={pending}
-              minLength={name === "currentPassword" ? 1 : 8}
-              autoComplete={
-                name === "currentPassword"
-                  ? "current-password"
-                  : "new-password"
-              }
-              style={{
-                padding: 10,
-                border: "1px solid var(--control)",
-                borderRadius: 8,
-                minWidth: 0,
-              }}
-            />
-          </label>
+            label={label}
+            name={name}
+            required
+            disabled={pending}
+            minLength={name === "currentPassword" ? 1 : 8}
+            autoComplete={
+              name === "currentPassword"
+                ? "current-password"
+                : "new-password"
+            }
+          />
         ))}
 
         {!pending && state.error && (
