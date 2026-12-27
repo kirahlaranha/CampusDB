@@ -45,7 +45,24 @@ export default async function PostsPage({ searchParams }: PostingPageProps) {
             return (
               <article key={post.id} className={styles.card}>
                 {post.banner_url && (
-                  <BannerLightbox src={post.banner_url} alt={`${post.title} banner`} />
+                  <div style={{ position: "relative", width: "100%" }}>
+                    <BannerLightbox src={post.banner_url} alt={`${post.title} banner`}/>
+                    <span style={{
+                      position: "absolute",
+                      bottom: "8px",
+                      right: "8px",
+                      background: "rgba(0, 0, 0, 0.75)",
+                      color: "white",
+                      padding: "4px 8px",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      fontWeight: 500,
+                      pointerEvents: "none",
+                      zIndex: 1,
+                    }}>
+                      ⛶ Click to expand
+                    </span>
+                  </div>
                 )}
                 <Link className={styles.club} href={`/organizations/${org.slug}`} prefetch={false}>
                   {org.name}
