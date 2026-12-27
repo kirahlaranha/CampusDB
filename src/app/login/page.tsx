@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import PasswordField from "@/components/PasswordField";
 
 function LoginForm() {
   const router = useRouter();
@@ -62,17 +63,16 @@ function LoginForm() {
           />
         </label>
 
-        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, fontWeight: 700 }}>
-          Password
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter password"
-            style={{ padding: "10px 12px", border: "1px solid var(--control)", fontSize: 14 }}
-          />
-        </label>
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter password"
+          disabled={loading}
+        />
 
         {error && (
           <p style={{ color: "var(--danger)", background: "var(--danger-bg)", border: "1px solid var(--danger-line)", padding: 10, fontSize: 13 }}>
