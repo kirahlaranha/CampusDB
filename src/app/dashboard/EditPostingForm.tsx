@@ -5,12 +5,16 @@ import { updatePosting, type EditPostingState } from "@/app/actions/postings";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { compressImageToWebP } from "@/lib/image-compress";
 import { istDate } from "@/lib/deadlines";
+import { BRANCH_TAGS, displayType, INTEREST_TAGS, labels, POSTING_TYPES } from "@/lib/posting-tags";
+import TagPicker from "./TagPicker";
 
 export interface EditablePost {
   id: string;
   organization_id: string;
   title: string;
   posting_type: string;
+  branch_tags?: string[];
+  interest_tags?: string[];
   summary: string;
   banner_url: string | null;
   apply_url: string | null;
@@ -24,8 +28,8 @@ const initial: EditPostingState = { error: null };
 
 const fieldStyle: React.CSSProperties = {
   padding: "9px 12px",
-  border: "1px solid #CED4DA",
-  background: "#FFFFFF",
+  border: "1px solid var(--control)",
+  background: "var(--paper)",
   minWidth: 0,
   fontSize: 14,
 };
@@ -36,15 +40,8 @@ const rowStyle: React.CSSProperties = {
   gap: 12,
 };
 
-function toIstDateInput(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-}
-
-export default function EditPostingForm({
-                                          post,
-                                          onClose,
-                                        }: {
+export default function EditPostingForm({ post, onClose, tagsEnabled }: {
+  tagsEnabled: boolean;
   post: EditablePost;
   onClose: () => void;
 }) {
@@ -79,11 +76,6 @@ export default function EditPostingForm({
     try {
       const supabase = createSupabaseBrowserClient();
 
-      // Clean up any prior unsubmitted replacement during this edit session
-      if (tempUploadedPath) {
-        await supabase.storage.from("posting-banners").remove([tempUploadedPath]);
-      }
-
       const webpBlob = await compressImageToWebP(file);
       const path = `${post.organization_id}/${post.id}-${Date.now()}.webp`;
 
@@ -100,6 +92,11 @@ export default function EditPostingForm({
       const { data } = supabase.storage.from("posting-banners").getPublicUrl(path);
       setTempUploadedPath(path);
       setBannerUrl(data.publicUrl);
+
+      // Clean up any prior unsubmitted replacement during this edit session
+      if (tempUploadedPath) {
+        await supabase.storage.from("posting-banners").remove([tempUploadedPath]);
+      }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Could not upload banner.");
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -133,21 +130,23 @@ export default function EditPostingForm({
       style={{
         marginTop: 16,
         paddingTop: 16,
-        borderTop: "1px solid #DEE2E6",
-        background: "#F8F9FA",
+        borderTop: "1px solid var(--line)",
+        background: "var(--surface)",
         padding: 16,
         width: "100%",
+        minWidth: 0,
       }}
     >
       <input type="hidden" name="banner_url" value={bannerUrl} />
 
       <fieldset
         disabled={pending || uploading}
-        style={{ display: "grid", gap: 14, border: 0, padding: 0, margin: 0 }}
+        style={{ display: "grid", gap: 14, minWidth: 0, border: 0, padding: 0, margin: 0 }}
       >
         <div style={rowStyle}>
           <input
             name="title"
+            aria-label="Posting title"
             required
             minLength={3}
             maxLength={140}
@@ -157,19 +156,28 @@ export default function EditPostingForm({
           />
           <select
             name="posting_type"
-            defaultValue={post.posting_type}
+            aria-label="Posting type"
+            required
+            defaultValue={displayType(post.posting_type)}
             style={fieldStyle}
           >
-            <option value="recruitment">Recruitment</option>
-            <option value="event">Event</option>
-            <option value="workshop">Workshop</option>
-            <option value="project_opening">Project Opening</option>
-            <option value="announcement">Announcement</option>
+            {POSTING_TYPES.map((type) => (
+              <option key={type} value={type}>{labels[type]}</option>
+            ))}
           </select>
         </div>
 
+        {tagsEnabled && (
+          <>
+            <input type="hidden" name="tags_enabled" value="yes" />
+            <TagPicker name="branch_tags" label="Relevant branches" options={BRANCH_TAGS} initial={post.branch_tags} />
+            <TagPicker name="interest_tags" label="Interests" options={INTEREST_TAGS} initial={post.interest_tags} />
+          </>
+        )}
+
         <textarea
           name="summary"
+          aria-label="Summary"
           required
           minLength={10}
           maxLength={400}
@@ -181,38 +189,40 @@ export default function EditPostingForm({
         <div style={{ display: "grid", gap: 8 }}>
           <label style={{ fontSize: 13, fontWeight: 700 }}>
             Banner Image{" "}
-            <span style={{ fontWeight: 400, color: "#65717C" }}>
+            <span style={{ fontWeight: 400, color: "var(--muted)" }}>
               (Replace or remove • WebP ≤ 512 KB)
             </span>
           </label>
           <input
             ref={fileInputRef}
             type="file"
+            aria-label="Banner image"
             accept="image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
             style={{ ...fieldStyle, padding: "7px 10px" }}
           />
 
           {uploading && (
-            <p style={{ fontSize: 12, color: "#E8590C", fontWeight: 700 }}>
+            <p style={{ fontSize: 12, color: "var(--accent)", fontWeight: 700 }}>
               Compressing & uploading new banner...
             </p>
           )}
 
           {uploadError && (
-            <p style={{ fontSize: 12, color: "#C92A2A", fontWeight: 700 }}>{uploadError}</p>
+            <p style={{ fontSize: 12, color: "var(--danger)", fontWeight: 700 }}>{uploadError}</p>
           )}
 
           {bannerUrl && (
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={bannerUrl}
                 alt="Post banner preview"
                 style={{
-                  width: 180,
+                  width: 180, maxWidth: "100%",
                   aspectRatio: "16 / 9",
                   objectFit: "cover",
-                  border: "1px solid #DEE2E6",
+                  border: "1px solid var(--line)",
                 }}
               />
               <button
@@ -220,9 +230,9 @@ export default function EditPostingForm({
                 onClick={handleRemoveBanner}
                 style={{
                   padding: "6px 10px",
-                  border: "1px solid #FFA8A8",
-                  background: "#FFF5F5",
-                  color: "#C92A2A",
+                  border: "1px solid var(--danger-line)",
+                  background: "var(--danger-bg)",
+                  color: "var(--danger)",
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -253,7 +263,7 @@ export default function EditPostingForm({
             name="deadline"
             type="date"
             min={istDate()}
-            defaultValue={toIstDateInput(post.deadline)}
+            defaultValue={post.deadline ? istDate(new Date(post.deadline)) : ""}
             style={fieldStyle}
           />
         </div>
@@ -262,9 +272,9 @@ export default function EditPostingForm({
           <p
             role="alert"
             style={{
-              color: "#C92A2A",
-              background: "#FFF5F5",
-              border: "1px solid #FFC9C9",
+              color: "var(--danger)",
+              background: "var(--danger-bg)",
+              border: "1px solid var(--danger-line)",
               padding: 10,
               fontSize: 13,
             }}
@@ -276,6 +286,7 @@ export default function EditPostingForm({
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <select
             name="status"
+            aria-label="Posting status"
             defaultValue={post.status === "closed" ? "draft" : post.status}
             style={fieldStyle}
           >

@@ -1,19 +1,21 @@
 "use client";
 import { istDate } from "@/lib/deadlines";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   createPosting,
   type PostingFormState,
 } from "@/app/actions/postings";
+import { POSTING_TYPES, labels, BRANCH_TAGS, INTEREST_TAGS } from "@/lib/posting-tags";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { compressImageToWebP } from "@/lib/image-compress";
+import TagPicker from "./TagPicker";
 
 const initial: PostingFormState = { error: null };
 
 const fieldStyle = {
   padding: "10px 12px",
-  border: "1px solid #CED4DA",
-  background: "#FFFFFF",
+  border: "1px solid var(--control)",
+  background: "var(--paper)",
   minWidth: 0,
 };
 
@@ -23,14 +25,29 @@ const rowStyle = {
   gap: 12,
 };
 
-export default function CreatePostingForm({
-                                            organizationId,
-                                            initialId,
-                                          }: {
+export default function CreatePostingForm({ organizationId, initialId, tagsEnabled }: {
+  tagsEnabled: boolean;
   organizationId: string;
   initialId: string;
 }) {
   const [state, action, pending] = useActionState(createPosting, initial);
+  const activeId = state.nextId ?? state.values?.id ?? initialId;
+
+  // A new posting ID resets the whole draft, including the file input and tag pickers.
+  return (
+    <PostingDraft key={activeId} activeId={activeId} organizationId={organizationId}
+      tagsEnabled={tagsEnabled} state={state} action={action} pending={pending} />
+  );
+}
+
+function PostingDraft({ activeId, organizationId, tagsEnabled, state, action, pending }: {
+  activeId: string;
+  organizationId: string;
+  tagsEnabled: boolean;
+  state: PostingFormState;
+  action: (formData: FormData) => void;
+  pending: boolean;
+}) {
   const [bannerUrl, setBannerUrl] = useState<string>("");
   const [storagePath, setStoragePath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -38,16 +55,6 @@ export default function CreatePostingForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const values = state.values;
-  const activeId = state.nextId ?? values?.id ?? initialId;
-
-  useEffect(() => {
-    if (state.saved) {
-      setBannerUrl("");
-      setStoragePath(null);
-      setUploadError(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }, [state.saved, state.nextId]);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -58,10 +65,6 @@ export default function CreatePostingForm({
 
     try {
       const supabase = createSupabaseBrowserClient();
-
-      if (storagePath) {
-        await supabase.storage.from("posting-banners").remove([storagePath]);
-      }
 
       const webpBlob = await compressImageToWebP(file);
       const path = `${organizationId}/${activeId}-${Date.now()}.webp`;
@@ -79,6 +82,10 @@ export default function CreatePostingForm({
       const { data } = supabase.storage.from("posting-banners").getPublicUrl(path);
       setStoragePath(path);
       setBannerUrl(data.publicUrl);
+
+      if (storagePath) {
+        await supabase.storage.from("posting-banners").remove([storagePath]);
+      }
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Could not upload banner image.",
@@ -133,16 +140,27 @@ export default function CreatePostingForm({
             key={values?.posting_type ?? "initial-type"}
             name="posting_type"
             aria-label="Posting type"
-            defaultValue={values?.posting_type ?? "recruitment"}
+            defaultValue={values?.posting_type ?? ""}
+            required
             style={fieldStyle}
           >
-            <option value="recruitment">Recruitment</option>
-            <option value="event">Event</option>
-            <option value="workshop">Workshop</option>
-            <option value="project_opening">Project Opening</option>
-            <option value="announcement">Announcement</option>
+            <option value="" disabled>Select posting type</option>
+            {POSTING_TYPES.map((type) => (
+              <option key={type} value={type}>{labels[type]}</option>
+            ))}
           </select>
         </div>
+
+        {tagsEnabled ? (
+          <div style={{display: "grid", gap: 10, minWidth: 0}}>
+            <TagPicker name="branch_tags" label="Relevant branches" options={BRANCH_TAGS} initial={values?.branch_tags} />
+            <TagPicker name="interest_tags" label="Interests" options={INTEREST_TAGS} initial={values?.interest_tags} />
+          </div>
+        ) : (
+          <p style={{fontSize: 14, color: "var(--muted)"}}>
+            Branch and interest tags will be available after the admin applies the posting tags migration.
+          </p>
+        )}
 
         <label style={{ display: "grid", gap: 6 }}>
           Summary (10–400 characters)
@@ -161,7 +179,7 @@ export default function CreatePostingForm({
         <div style={{ display: "grid", gap: 8 }}>
           <label style={{ display: "grid", gap: 6 }}>
             <span>
-              Event / Recruitment Banner{" "}
+              Post banner (optional)
             </span>
             <input
               ref={fileInputRef}
@@ -173,7 +191,7 @@ export default function CreatePostingForm({
           </label>
 
           {uploading && (
-            <p style={{ fontSize: 13, color: "#E8590C", fontWeight: 700 }}>
+            <p style={{ fontSize: 13, color: "var(--accent)", fontWeight: 700 }}>
               Compressing & uploading banner...
             </p>
           )}
@@ -182,9 +200,9 @@ export default function CreatePostingForm({
             <p
               role="alert"
               style={{
-                color: "#C92A2A",
-                background: "#FFF5F5",
-                border: "1px solid #FFC9C9",
+                color: "var(--danger)",
+                background: "var(--danger-bg)",
+                border: "1px solid var(--danger-line)",
                 padding: 10,
                 fontSize: 13,
               }}
@@ -196,13 +214,14 @@ export default function CreatePostingForm({
           {bannerUrl && (
             <div
               style={{
-                border: "1px solid #DEE2E6",
-                background: "#FFFFFF",
+                border: "1px solid var(--line)",
+                background: "var(--paper)",
                 padding: 10,
                 display: "grid",
                 gap: 8,
               }}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={bannerUrl}
                 alt="Uploaded banner preview"
@@ -219,9 +238,9 @@ export default function CreatePostingForm({
                 style={{
                   justifySelf: "start",
                   padding: "4px 10px",
-                  border: "1px solid #FFA8A8",
-                  background: "#FFF5F5",
-                  color: "#C92A2A",
+                  border: "1px solid var(--danger-line)",
+                  background: "var(--danger-bg)",
+                  color: "var(--danger)",
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -266,9 +285,9 @@ export default function CreatePostingForm({
           <p
             role="alert"
             style={{
-              color: "#C92A2A",
-              background: "#FFF5F5",
-              border: "1px solid #FFC9C9",
+              color: "var(--danger)",
+              background: "var(--danger-bg)",
+              border: "1px solid var(--danger-line)",
               padding: 12,
               borderRadius: 6,
               fontSize: 14,
@@ -282,8 +301,8 @@ export default function CreatePostingForm({
           <p
             role="status"
             style={{
-              color: "#2B8A3E",
-              background: "#EBFBEE",
+              color: "var(--success)",
+              background: "var(--success-bg)",
               padding: 12,
               borderRadius: 6,
               fontSize: 14,

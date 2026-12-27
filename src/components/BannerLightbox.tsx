@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 
 export default function BannerLightbox({ src, alt, }: {
   src: string;
@@ -51,8 +50,8 @@ export default function BannerLightbox({ src, alt, }: {
           width: "100%",
           padding: 0,
           border: 0,
-          borderBottom: "1px solid #DEE2E6",
-          background: "#F8F9FA",
+          borderBottom: "1px solid var(--line)",
+          background: "var(--surface)",
           cursor: "zoom-in",
           position: "relative",
         }}
@@ -66,20 +65,6 @@ export default function BannerLightbox({ src, alt, }: {
             display: "block",
           }}
         />
-        <span
-          style={{
-            position: "absolute",
-            right: 10,
-            bottom: 10,
-            background: "rgba(33, 37, 41, 0.82)",
-            color: "#FFFFFF",
-            fontSize: 11,
-            fontWeight: 700,
-            padding: "4px 8px",
-            letterSpacing: 0.3,
-          }}
-        >
-        </span>
       </button>
 
       {open && (
@@ -125,7 +110,7 @@ export default function BannerLightbox({ src, alt, }: {
               {alt}
             </span>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))}
@@ -184,6 +169,7 @@ export default function BannerLightbox({ src, alt, }: {
               padding: 24,
             }}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
               alt={alt}
@@ -193,7 +179,7 @@ export default function BannerLightbox({ src, alt, }: {
               }}
               style={{
                 maxWidth: zoom === 1 ? "92vw" : "none",
-                maxHeight: zoom === 1 ? "82vh" : "none",
+                maxHeight: zoom === 1 ? "min(75dvh, 82vh)" : "none",
                 width: zoom > 1 ? `${zoom * 75}vw` : "auto",
                 height: "auto",
                 objectFit: "contain",

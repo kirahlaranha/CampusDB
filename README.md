@@ -16,11 +16,16 @@ CampusDB is an independent student initiative at MIT Manipal.
 - Access contact information and official website links.
 - View organization descriptions, focus areas and reference sources.
 
-### Student Portal
+### Posts
+
+- Open Current Listings at `/portal`, the default landing page. The original introduction is at `/home`.
+- Search by title, organization or acronym. Combine organization, type, category, branch and interest filters.
+- Sort by newest first or upcoming deadlines. Posts without deadlines appear last in deadline order.
+- Choose light or dark mode. Light is the initial theme and your browser remembers your selection.
 
 - Discover recruitment opportunities.
 - Browse upcoming events and workshops.
-- Explore project openings and announcements.
+- Explore campus announcements and student project recruitment.
 - Access registration and application links.
 - Automatically filter expired postings based on Indian Standard Time (IST).
 
@@ -65,7 +70,7 @@ CampusDB is an independent student initiative at MIT Manipal.
 | Manage organization visibility | ❌ | ❌ | ✅ |
 | Access admin dashboard | ❌ | ❌ | ✅ |
 
-Students can access the public directory and student portal without creating an account.
+Students can access the public directory and Posts page without creating an account.
 
 ## :file_folder: Project Structure
 
@@ -117,9 +122,11 @@ CampusDB/
 - Git
 - Supabase project
 
+For Windows and an existing database, start with [START-HERE.md](START-HERE.md).
+
 ### 1. Install dependencies
 
-Open the project directory containing `package.json` and run:
+Run this command in the folder containing `package.json`.
 
 ```bash
 npm ci
@@ -140,7 +147,7 @@ Use a Supabase publishable key or legacy anonymous key. Never expose service rol
 
 ### 3. Configure the database
 
-If an existing CampusDB database is already configured, skip this step.
+If banner storage from main is already configured, apply only `20261226000002_posting_tags.sql` in the Supabase SQL Editor. See [the Windows setup guide](START-HERE.md) for details.
 
 For a new Supabase project, execute the SQL migrations from `supabase/migrations/` in ascending filename order.
 
@@ -152,6 +159,10 @@ For a new Supabase project, execute the SQL migrations from `supabase/migrations
 | `20261023000005_classification_dimensions.sql` | Additional organization classifications |
 | `20261224000001_auth_roles_and_postings.sql` | Authentication, roles, memberships and postings |
 | `20261224000002_portal_post_visibility.sql` | Public posting visibility rules |
+| `20261225000001_posting_pagination_indexes.sql` | Posting pagination indexes |
+| `20261225000002_posting_write_guards.sql` | Posting revisions and duplicate submission checks |
+| `20261226000001_posting_banners.sql` | Post image storage and permissions |
+| `20261226000002_posting_tags.sql` | Optional branch and interest lists |
 
 
 ### 4. Start the development server
@@ -169,19 +180,20 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - Recruitment
 - Event
 - Workshop
-- Project Opening
 - Announcement
+
+Choose a type when creating a post. Older project openings display as Recruitment. Branch and interest tags are optional and support multiple selections.
 
 ### Posting Lifecycle
 
 | Status | Behaviour |
 | --- | --- |
 | Draft | Visible to authorized management users |
-| Published | Visible on the student portal when eligible |
-| Closed | Hidden from the student portal |
-| Expired | Hidden from the student portal and marked as expired on the dashboard |
+| Published | Visible on the Posts page when eligible |
+| Closed | Hidden from the Posts page |
+| Expired | Hidden from the Posts page and marked as expired on the dashboard |
 
-Expired status is calculated from the deadline rather than stored as a separate database status.
+The dashboard calculates expired status from the deadline.
 
 ### Validation Rules
 
@@ -195,7 +207,7 @@ Expired status is calculated from the deadline rather than stored as a separate 
 
 Deadlines remain valid until the end of the selected day in Indian Standard Time (IST).
 
-The student portal displays a posting only when:
+A post appears on the Posts page when all three conditions hold.
 
 - The posting is published.
 - Its organization is published.
@@ -212,4 +224,3 @@ Under Active Development
 ---
 
 **Find your people, pursue your passion — discover clubs, student projects, events and recruitment opportunities at MIT Manipal, all in one place with CampusDB.**
-

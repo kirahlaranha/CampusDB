@@ -41,11 +41,11 @@ function LoginForm() {
 
   return (
     <div className="container" style={{ maxWidth: 420, paddingBlock: "64px 96px" }}>
-      <p style={{ color: "#E8590C", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>
+      <p style={{ color: "var(--accent)", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>
         CAMPUSDB MANAGEMENT
       </p>
       <h1 style={{ fontSize: 28, fontWeight: 900, marginBottom: 8 }}>Club Head & Admin Sign In</h1>
-      <p style={{ fontSize: 14, color: "#495057", marginBottom: 24 }}>
+      <p style={{ fontSize: 14, color: "var(--muted)", marginBottom: 24 }}>
         Authorized club leads and CampusDB administrators sign in below.
       </p>
 
@@ -58,7 +58,7 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            style={{ padding: "10px 12px", border: "1px solid #CED4DA", fontSize: 14 }}
+            style={{ padding: "10px 12px", border: "1px solid var(--control)", fontSize: 14 }}
           />
         </label>
 
@@ -70,12 +70,12 @@ function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter password"
-            style={{ padding: "10px 12px", border: "1px solid #CED4DA", fontSize: 14 }}
+            style={{ padding: "10px 12px", border: "1px solid var(--control)", fontSize: 14 }}
           />
         </label>
 
         {error && (
-          <p style={{ color: "#C92A2A", background: "#FFF5F5", border: "1px solid #FFA8A8", padding: 10, fontSize: 13 }}>
+          <p style={{ color: "var(--danger)", background: "var(--danger-bg)", border: "1px solid var(--danger-line)", padding: 10, fontSize: 13 }}>
             {error}
           </p>
         )}

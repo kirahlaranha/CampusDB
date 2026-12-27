@@ -6,7 +6,7 @@ export const emptyFilters = { query: "", group: "", category: "", interest: "" }
 export type Filters = typeof emptyFilters;
 
 // Older seed records only have classification_display.
-export function groupOf(org: OrganizationCard): string {
+export function groupOf(org: Pick<OrganizationCard, "directory_group" | "classification_display">): string {
   if (org.directory_group?.trim()) return org.directory_group.trim();
 
   const label = org.classification_display ?? "";

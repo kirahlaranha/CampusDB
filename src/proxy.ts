@@ -1,46 +1,53 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 export async function proxy(request: NextRequest) {
-  let response= NextResponse.next({ request });
-
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return NextResponse.next({ request });
 
-  if (!url || !anonKey) return response;
-
+  // Keep session changes even when we send the visitor to the login page.
+  const pending: { name: string; value: string; options: CookieOptions }[] = [];
+  const cacheHeaders = new Headers();
   const supabase = createServerClient(url, anonKey, {
     cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options)
-        );
+      getAll: () => request.cookies.getAll(),
+      setAll(changes, headers) {
+        for (const change of changes) {
+          const { name, value, options } = change;
+          if (options.maxAge === 0) request.cookies.delete(name);
+          else request.cookies.set(name, value);
+          pending.push(change);
+        }
+        for (const [name, value] of Object.entries(headers)) {
+          cacheHeaders.set(name, value);
+        }
       },
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const { pathname } = request.nextUrl;
-  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+  const isProtected = /^\/(dashboard|admin)(\/|$)/.test(pathname);
+  let loginUrl: URL | undefined;
 
-  if (isProtected && !user) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+  if (isProtected) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+    }
+  } else {
+    // Refresh or discard the cookie before the read-only navigation renders.
+    // Public pages never use getSession() to authorize access.
+    await supabase.auth.getSession();
   }
 
+  const response = loginUrl ? NextResponse.redirect(loginUrl) : NextResponse.next({ request });
+  for (const { name, value, options } of pending) response.cookies.set(name, value, options);
+  cacheHeaders.forEach((value, name) => response.headers.set(name, value));
   return response;
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/portal", "/home", "/login", "/organizations/:path*", "/dashboard/:path*", "/admin/:path*"],
 };
-

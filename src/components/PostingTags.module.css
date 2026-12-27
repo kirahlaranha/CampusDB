@@ -1,0 +1,28 @@
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-transform: none;
+  vertical-align: middle;
+}
+.tags > span {
+  padding: 3px 8px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  background: var(--surface);
+}
+.tags .interest { border: 1px solid var(--line); background: var(--paper); padding: 2px 7px; }
+.tags .recruitment { color: #1e40af; background: #dbeafe; }
+.tags .workshop { color: #166534; background: #dcfce7; }
+.tags .event { color: #6b21a8; background: #f3e8ff; }
+.tags .announcement { color: #374151; background: #e5e7eb; }
+:global([data-theme="dark"]) .tags .recruitment { color: #b7d5ff; background: #1e3757; }
+:global([data-theme="dark"]) .tags .workshop { color: #a3eec2; background: #153e30; }
+:global([data-theme="dark"]) .tags .event { color: #e7c7ff; background: #42285e; }
+:global([data-theme="dark"]) .tags .announcement { color: #e2e8f0; background: #394353; }

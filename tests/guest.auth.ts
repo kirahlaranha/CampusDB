@@ -23,5 +23,5 @@ test("Guests can view the student portal", async ({ page }) => {
 
   await expect(
     page.getByRole("heading", { level: 1 })
-  ).toHaveText(/Campus Postings & Recruitments/i);
+  ).toHaveText(/Current Listings/i);
 });

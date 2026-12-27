@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient, getCurrentUserContext } from "@/lib/supabase/server";
 import { istDate, activeDeadlines } from "@/lib/deadlines";
+import { POSTING_TYPES, BRANCH_TAGS, INTEREST_TAGS, missingTags } from "@/lib/posting-tags";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()}/storage/v1/object/public/posting-banners/`;
@@ -12,13 +13,14 @@ const PostingSchema = z.object({
   id: z.string().regex(UUID_REGEX),
   organization_id: z.string().regex(UUID_REGEX),
   title: z.string().min(3).max(140),
-  posting_type: z.enum([
-    "recruitment",
-    "event",
-    "workshop",
-    "project_opening",
-    "announcement",
-  ]),
+  posting_type: z.enum(POSTING_TYPES),
+  branch_tags: z.array(z.enum(BRANCH_TAGS))
+    .max(BRANCH_TAGS.length)
+    .refine((tags) => new Set(tags).size === tags.length)
+    .refine((tags) => !tags.includes("All Branches") || tags.length === 1),
+  interest_tags: z.array(z.enum(INTEREST_TAGS))
+    .max(INTEREST_TAGS.length)
+    .refine((tags) => new Set(tags).size === tags.length),
   summary: z.string().min(10).max(400),
   body: z.string().max(5000).optional().nullable(),
   banner_url: z
@@ -44,6 +46,8 @@ type PostingFields = {
   id: string;
   title: string;
   posting_type: string;
+  branch_tags: string[];
+  interest_tags: string[];
   summary: string;
   apply_url: string;
   location: string;
@@ -84,6 +88,8 @@ export async function createPosting(
     id: read("id"),
     title: read("title"),
     posting_type: read("posting_type"),
+    branch_tags: formData.getAll("branch_tags").map(String),
+    interest_tags: formData.getAll("interest_tags").map(String),
     summary: read("summary"),
     apply_url: read("apply_url"),
     location: read("location"),
@@ -108,6 +114,8 @@ export async function createPosting(
       apply_url: "Enter a valid registration URL.",
       banner_url: "Uploaded banner URL is invalid.",
       posting_type: "Choose a valid posting type.",
+      branch_tags: "Choose valid branches or All Branches on its own.",
+      interest_tags: "Choose valid interests.",
       status: "Choose a valid posting status.",
       deadline: "Deadline cannot be in the past. Choose today or a future date.",
     };
@@ -137,14 +145,22 @@ export async function createPosting(
 
   const supabase = await createSupabaseServerClient();
 
+  // Omit empty arrays so untagged posts still work before the additive migration.
+  const { branch_tags, interest_tags, ...fields } = input;
   const { error } = await supabase.from("portal_postings").insert({
-    ...input,
+    ...fields,
+    ...(branch_tags.length ? { branch_tags } : {}),
+    ...(interest_tags.length ? { interest_tags } : {}),
     created_by: ctx.userId,
     banner_url: input.banner_url || null,
     apply_url: input.apply_url || null,
     event_date: input.event_date || null,
     deadline: input.deadline ? `${input.deadline}T23:59:59.999+05:30` : null,
   });
+
+  if (missingTags(error)) {
+    return { values, error: "Tag storage is unavailable. Ask an admin to apply the posting tags migration." };
+  }
 
   if (error?.code === "23505") {
     refreshPostings();
@@ -214,10 +230,14 @@ export async function updatePosting(
   }
 
   const rawBanner = read("banner_url").trim() || null;
+  // A hidden tag picker must not clear tags. An empty visible picker means remove all.
+  const tagsEnabled = read("tags_enabled") === "yes";
 
   const result = UpdatePostingSchema.safeParse({
     title: read("title"),
     posting_type: read("posting_type"),
+    branch_tags: formData.getAll("branch_tags").map(String),
+    interest_tags: formData.getAll("interest_tags").map(String),
     summary: read("summary"),
     banner_url: rawBanner,
     body: read("body") || null,
@@ -236,6 +256,8 @@ export async function updatePosting(
       apply_url: "Enter a valid registration URL.",
       banner_url: "Uploaded banner URL is invalid.",
       posting_type: "Choose a valid posting type.",
+      branch_tags: "Choose valid branches or All Branches on its own.",
+      interest_tags: "Choose valid interests.",
       status: "Choose a valid posting status.",
       deadline: "Deadline cannot be in the past. Choose today or a future date.",
     };
@@ -253,6 +275,10 @@ export async function updatePosting(
     .update({
       title: input.title,
       posting_type: input.posting_type,
+      ...(tagsEnabled ? {
+        branch_tags: input.branch_tags,
+        interest_tags: input.interest_tags,
+      } : {}),
       summary: input.summary,
       banner_url: nextBannerUrl,
       apply_url: input.apply_url || null,

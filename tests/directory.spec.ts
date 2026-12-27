@@ -5,7 +5,11 @@ test("home and navigation open the directory", async ({ page }) => {
 
   await expect(page).toHaveTitle(/CampusDB/);
 
-  await page.getByRole("navigation")
+  await expect(page).toHaveURL(/\/portal$/);
+  await expect(page.getByRole("heading", { name: "Current Listings" })).toBeVisible();
+  const menu = page.getByRole("button", { name: "Open menu" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Directory" })
     .click();
 
@@ -106,7 +110,7 @@ test("the old DronAid link redirects to the correct profile", async ({
 test("pages fit the viewport and render without client exceptions", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  for (const path of ["/", "/organizations", "/organizations/ieee-aps"]) {
+  for (const path of ["/", "/home", "/organizations", "/organizations/ieee-aps"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.body.scrollWidth - window.innerWidth);
