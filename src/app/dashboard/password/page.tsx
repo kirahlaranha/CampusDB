@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { changePassword } from "@/app/actions/auth";
 import PasswordField from "@/components/PasswordField";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 const fields = [
   ["currentPassword", "Current password"],
@@ -29,7 +30,7 @@ export default function PasswordPage() {
         </h1>
 
         <p>
-          Use at least 8 characters for your new password.
+          Use at least {MIN_PASSWORD_LENGTH} characters for your new password.
         </p>
       </div>
 
@@ -44,7 +45,7 @@ export default function PasswordPage() {
             name={name}
             required
             disabled={pending}
-            minLength={name === "currentPassword" ? 1 : 8}
+            minLength={name === "currentPassword" ? 1 : MIN_PASSWORD_LENGTH}
             autoComplete={
               name === "currentPassword"
                 ? "current-password"

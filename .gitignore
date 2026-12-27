@@ -1,28 +1,47 @@
 node_modules/
+
 .next/
 out/
 build/
 *.tsbuildinfo
 next-env.d.ts
+
 .env*
 !.env.example
+
+.vercel/
+
 *.pem
+*.key
+campusdb-tests.env
+
+# Supabase local files
+supabase/.temp/
+supabase/.branches/
+
+# Internal research and reports
+/maintenance/data/
+/maintenance/reports/
+
+# Backups and archives
+_checkpoint_backup/
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# Logs
 *.log
+
+# Operating system and IDE
 .DS_Store
 .idea/
 *.lnk
-.vercel/
+
+# Testing
 coverage/
 test-results/
 playwright-report/
 blob-report/
 .playwright-cli/
-supabase/.temp/
-supabase/.branches/
-_checkpoint_backup/
-maintenance/reports/
-campusdb-tests.env
 playwright/.auth/
-
-.vercel
-.env*
